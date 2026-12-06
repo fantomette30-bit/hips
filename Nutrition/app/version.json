@@ -1,0 +1,18 @@
+{
+ "version": "1.0.0",
+ "files": [
+  "index.html",
+  "app.css",
+  "app.js",
+  "sw.js",
+  "manifest.webmanifest",
+  "icon-180.png",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-1024.png",
+  "data/aliments-perso.json",
+  "data/ciqual-2025.json",
+  "vendor/zxing.min.js",
+  "vendor/ZXING-LICENSE"
+ ]
+}

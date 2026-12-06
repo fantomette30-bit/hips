@@ -1,0 +1,2243 @@
+[
+{
+"id":"p-thon-au-naturel-egoutte",
+"nom":"Thon au naturel, égoutté",
+"cat":"Protéines",
+"n":{
+"kcal":118.0,
+"p":27.0,
+"f":1.1,
+"c":0.0,
+"se":150.0,
+"ret":5.0,
+"k":237.0
+},
+"u":[
+{
+"l":"1 boîte égouttée",
+"g":112.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-poulet-filet-sans-peau-cru-ciqual",
+"nom":"Poulet, filet, sans peau, cru (Ciqual)",
+"cat":"Protéines",
+"n":{
+"kcal":110.0,
+"p":23.4,
+"f":1.5,
+"c":0.0,
+"se":20.0,
+"ret":21.0,
+"k":390.0
+},
+"u":[
+{
+"l":"1 filet",
+"g":178.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-steak-hache-5-mg",
+"nom":"Steak haché 5 % MG",
+"cat":"Protéines",
+"n":{
+"kcal":130.0,
+"p":21.0,
+"f":5.0,
+"c":0.0,
+"se":15.0,
+"ret":2.0,
+"k":330.0
+},
+"u":[
+{
+"l":"1 steak",
+"g":150.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-hache-feroce-boeuf-80-foie-15-coeur-5",
+"nom":"Haché Féroce (bœuf 80 % / foie 15 % / cœur 5 %)",
+"cat":"Protéines",
+"n":{
+"kcal":145.0,
+"p":20.7,
+"f":6.7,
+"c":0.0,
+"se":3.7,
+"ret":1493.0,
+"k":320.0
+},
+"u":[
+{
+"l":"1 steak",
+"g":150.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-sardines-au-naturel-phare-d-eckmuhl-egouttees",
+"nom":"Sardines au naturel (Phare d'Eckmühl), égouttées",
+"cat":"Protéines",
+"n":{
+"kcal":164.0,
+"p":22.0,
+"f":8.4,
+"c":0.0,
+"se":53.0,
+"ret":25.0,
+"k":397.0
+},
+"u":[
+{
+"l":"1 boîte égouttée",
+"g":81.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-saumon-sauvage-cru",
+"nom":"Saumon sauvage, cru",
+"cat":"Protéines",
+"n":{
+"kcal":110.0,
+"p":21.0,
+"f":2.8,
+"c":0.0,
+"se":33.0,
+"ret":13.0,
+"k":420.0
+},
+"u":[
+{
+"l":"1 pavé",
+"g":145.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-hache-poulet-feroce-poulet-85-peau-5-foie-10",
+"nom":"Haché Poulet Féroce (poulet 85 % / peau 5 % / foie 10 %)",
+"cat":"Protéines",
+"n":{
+"kcal":116.0,
+"p":20.0,
+"f":3.7,
+"c":0.2,
+"se":24.7,
+"ret":340.0,
+"k":300.0
+},
+"u":[
+{
+"l":"1 steak",
+"g":147.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-carpaccio-de-boeuf-nature",
+"nom":"Carpaccio de bœuf nature",
+"cat":"Protéines",
+"n":{
+"kcal":114.0,
+"p":22.5,
+"f":2.5,
+"c":0.4,
+"se":0.0,
+"ret":0.0,
+"k":350.0
+},
+"u":[
+{
+"l":"1 barquette",
+"g":141.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-bar-loup-filet-cru",
+"nom":"Bar (loup), filet cru",
+"cat":"Protéines",
+"n":{
+"kcal":97.0,
+"p":18.4,
+"f":2.5,
+"c":0.0,
+"se":36.0,
+"ret":15.0,
+"k":350.0
+},
+"u":[
+{
+"l":"1 filet",
+"g":142.5
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-jambon-cuit-superieur-decouenne-degraisse-ciqual-2017",
+"nom":"Jambon cuit, supérieur, découenné dégraissé (Ciqual 2017)",
+"cat":"Protéines",
+"n":{
+"kcal":118.0,
+"p":20.3,
+"f":3.66,
+"c":1.03,
+"se":11.0,
+"ret":0.0,
+"k":313.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-poulet-roti-viande-et-peau-ciqual-2017",
+"nom":"Poulet rôti (viande et peau, Ciqual 2017)",
+"cat":"Protéines",
+"n":{
+"kcal":213.0,
+"p":28.9,
+"f":9.88,
+"c":2.1,
+"se":5.66,
+"ret":47.5,
+"k":414.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-poulet-roti-cuisse-viande-et-peau-ciqual-2017-code-36004",
+"nom":"Poulet rôti, cuisse (viande et peau, Ciqual 2017, code 36004)",
+"cat":"Protéines",
+"n":{
+"kcal":213.0,
+"p":25.9,
+"f":11.3,
+"c":2.0,
+"se":17.3,
+"ret":8.5,
+"k":324.0,
+"fib":0.0,
+"sug":0.0,
+"pol":0.0,
+"na":91.0,
+"mg":25.1
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (36004)"
+},
+{
+"id":"p-foie-de-veau-cru-ciqual-2017-code-40106",
+"nom":"Foie de veau, cru (Ciqual 2017, code 40106)",
+"cat":"Protéines",
+"n":{
+"kcal":115.0,
+"p":15.5,
+"f":3.4,
+"c":5.64,
+"se":40.0,
+"ret":13800.0,
+"k":320.0,
+"fib":0.0,
+"sug":0.0,
+"pol":0.0,
+"na":62.7,
+"mg":18.0
+},
+"u":[
+{
+"l":"1 tranche",
+"g":115.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (40106)"
+},
+{
+"id":"p-thon-rouge-cru-ciqual-2017-code-26069",
+"nom":"Thon rouge, cru (Ciqual 2017, code 26069)",
+"cat":"Protéines",
+"n":{
+"kcal":155.0,
+"p":23.3,
+"f":6.81,
+"c":0.0,
+"se":73.4,
+"ret":655.0,
+"k":252.0,
+"fib":0.0,
+"sug":0.0,
+"pol":0.0,
+"na":39.0,
+"mg":50.0
+},
+"u":[
+{
+"l":"1 pavé",
+"g":140.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (26069)"
+},
+{
+"id":"p-filet-de-bacon-cuit-ciqual-2016",
+"nom":"Filet de bacon, cuit (Ciqual 2016)",
+"cat":"Protéines",
+"n":{
+"kcal":120.0,
+"p":23.1,
+"f":2.6,
+"c":1.0,
+"se":0.0,
+"ret":0.0,
+"k":470.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-veau-roti-cru-ciqual-2017",
+"nom":"Veau, rôti, cru (Ciqual 2017)",
+"cat":"Protéines",
+"n":{
+"kcal":145.0,
+"p":27.3,
+"f":3.96,
+"c":0.0,
+"se":9.11,
+"ret":0.0,
+"k":372.0
+},
+"u":[
+{
+"l":"1 tranche",
+"g":220.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-cabillaud-dos-cru-ciqual-code-26043",
+"nom":"Cabillaud (dos), cru (Ciqual, code 26043)",
+"cat":"Protéines",
+"n":{
+"kcal":77.7,
+"p":18.1,
+"f":0.56,
+"c":0.0,
+"se":27.0,
+"ret":0.0,
+"k":359.0,
+"fib":0.1,
+"sug":0.0,
+"pol":0.0,
+"na":65.2,
+"mg":25.6
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (26043)"
+},
+{
+"id":"p-foie-de-poulet-cru-ciqual-2017",
+"nom":"Foie de poulet, cru (Ciqual 2017)",
+"cat":"Protéines",
+"n":{
+"kcal":121.0,
+"p":18.8,
+"f":4.62,
+"c":1.1,
+"se":49.8,
+"ret":8490.0,
+"k":233.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-huile-d-olive",
+"nom":"Huile d'olive",
+"cat":"Lipides",
+"n":{
+"kcal":900.0,
+"p":0.0,
+"f":100.0,
+"c":0.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":12.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-huile-mct-c8-c10",
+"nom":"Huile MCT (C8/C10)",
+"cat":"Lipides",
+"n":{
+"kcal":830.0,
+"p":0.0,
+"f":100.0,
+"c":0.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":14.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-avocat-chair",
+"nom":"Avocat (chair)",
+"cat":"Lipides",
+"n":{
+"kcal":160.0,
+"p":2.0,
+"f":15.0,
+"c":1.8,
+"se":0.0,
+"ret":0.0,
+"k":430.0
+},
+"u":[
+{
+"l":"1 demi-avocat",
+"g":75.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-noix",
+"nom":"Noix",
+"cat":"Lipides",
+"n":{
+"kcal":690.0,
+"p":15.0,
+"f":66.0,
+"c":4.0,
+"se":5.0,
+"ret":0.0,
+"k":440.0
+},
+"u":[
+{
+"l":"1 cerneau",
+"g":5.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-noix-du-bresil-bio-egesun-bolivie",
+"nom":"Noix du Brésil bio (EgeSun, Bolivie)",
+"cat":"Lipides",
+"n":{
+"kcal":696.0,
+"p":17.0,
+"f":66.0,
+"c":6.6,
+"se":510.0,
+"ret":0.0,
+"k":660.0
+},
+"u":[
+{
+"l":"1 noix",
+"g":5.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-amandes",
+"nom":"Amandes",
+"cat":"Lipides",
+"n":{
+"kcal":620.0,
+"p":21.0,
+"f":54.0,
+"c":4.0,
+"se":4.0,
+"ret":0.0,
+"k":733.0
+},
+"u":[
+{
+"l":"1 amande",
+"g":1.2
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-comte",
+"nom":"Comté",
+"cat":"Lipides",
+"n":{
+"kcal":400.0,
+"p":27.0,
+"f":32.0,
+"c":0.5,
+"se":15.0,
+"ret":300.0,
+"k":76.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-foie-de-morue-au-naturel-phare-d-eckmuhl",
+"nom":"Foie de morue au naturel (Phare d'Eckmühl)",
+"cat":"Lipides",
+"n":{
+"kcal":560.0,
+"p":4.6,
+"f":59.0,
+"c":2.3,
+"se":103.0,
+"ret":10000.0,
+"k":200.0
+},
+"u":[
+{
+"l":"1 boîte",
+"g":121.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-noix-de-cajou-grillees-bio",
+"nom":"Noix de cajou grillées bio",
+"cat":"Lipides",
+"n":{
+"kcal":602.0,
+"p":22.0,
+"f":46.0,
+"c":22.0,
+"se":0.0,
+"ret":0.0,
+"k":660.0
+},
+"u":[
+{
+"l":"1 paquet",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-suif-de-boeuf",
+"nom":"Suif de bœuf",
+"cat":"Lipides",
+"n":{
+"kcal":902.0,
+"p":0.0,
+"f":100.0,
+"c":0.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":12.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-graines-de-courge-decortiquees",
+"nom":"Graines de courge décortiquées",
+"cat":"Lipides",
+"n":{
+"kcal":601.0,
+"p":33.2,
+"f":49.1,
+"c":3.5,
+"se":9.4,
+"ret":0.0,
+"k":809.0
+},
+"u":[
+{
+"l":"1 poignée (30 g)",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-olives-noires-denoyautees-demeter",
+"nom":"Olives noires dénoyautées (Demeter)",
+"cat":"Lipides",
+"n":{
+"kcal":225.0,
+"p":0.9,
+"f":23.4,
+"c":1.0,
+"se":0.0,
+"ret":0.0,
+"k":42.0
+},
+"u":[
+{
+"l":"1 portion (30 g)",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-beurre-gaborit-baratte-cru",
+"nom":"Beurre Gaborit (baratte, cru)",
+"cat":"Lipides",
+"n":{
+"kcal":769.0,
+"p":0.65,
+"f":84.99,
+"c":0.0,
+"se":1.0,
+"ret":708.0,
+"k":24.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-beurre-demi-sel-lebeurredupont",
+"nom":"Beurre demi-sel (Lebeurredupont)",
+"cat":"Lipides",
+"n":{
+"kcal":740.0,
+"p":0.5,
+"f":80.0,
+"c":0.0,
+"se":1.0,
+"ret":780.0,
+"k":24.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-85-auchan",
+"nom":"Chocolat noir 85 % (Auchan)",
+"cat":"Lipides",
+"n":{
+"kcal":594.0,
+"p":12.0,
+"f":49.0,
+"c":20.0,
+"se":5.0,
+"ret":0.0,
+"k":715.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-85-lindt-excellence",
+"nom":"Chocolat noir 85 % (Lindt Excellence)",
+"cat":"Lipides",
+"n":{
+"kcal":603.0,
+"p":8.9,
+"f":55.0,
+"c":19.0,
+"se":5.0,
+"ret":0.0,
+"k":715.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-100-jean-paul-hevin-madagascar",
+"nom":"Chocolat noir 100 % (Jean-Paul Hévin, Madagascar)",
+"cat":"Lipides",
+"n":{
+"kcal":604.0,
+"p":12.0,
+"f":55.0,
+"c":5.6,
+"se":5.0,
+"ret":0.0,
+"k":830.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-bonnat-grand-cru-madagascar",
+"nom":"Chocolat noir (Bonnat, Grand Cru Madagascar)",
+"cat":"Lipides",
+"n":{
+"kcal":603.0,
+"p":8.8,
+"f":46.0,
+"c":42.6,
+"se":5.0,
+"ret":0.0,
+"k":715.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-100-bonnat",
+"nom":"Chocolat noir 100 % (Bonnat)",
+"cat":"Lipides",
+"n":{
+"kcal":627.0,
+"p":14.8,
+"f":48.6,
+"c":32.7,
+"se":5.0,
+"ret":0.0,
+"k":830.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-85-bio-perou-auchan",
+"nom":"Chocolat noir 85 % bio Pérou (Auchan)",
+"cat":"Lipides",
+"n":{
+"kcal":584.0,
+"p":11.0,
+"f":47.0,
+"c":22.0,
+"se":5.0,
+"ret":0.0,
+"k":715.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-jaune-d-oeuf",
+"nom":"Jaune d'œuf",
+"cat":"Lipides",
+"n":{
+"kcal":307.0,
+"p":15.5,
+"f":26.7,
+"c":1.09,
+"se":83.5,
+"ret":336.0,
+"k":109.0
+},
+"u":[
+{
+"l":"1 jaune",
+"g":17.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-moelle-de-boeuf-extraite",
+"nom":"Moelle de bœuf (extraite)",
+"cat":"Lipides",
+"n":{
+"kcal":720.0,
+"p":7.0,
+"f":80.0,
+"c":0.0,
+"se":0.0,
+"ret":0.0,
+"k":20.0
+},
+"u":[
+{
+"l":"100 g de moelle",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-85-villars",
+"nom":"Chocolat noir 85 % (Villars)",
+"cat":"Lipides",
+"n":{
+"kcal":580.0,
+"p":9.5,
+"f":49.0,
+"c":16.0,
+"se":5.0,
+"ret":0.0,
+"k":715.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-noix-de-macadamia-bio-accent-bio-kenya",
+"nom":"Noix de macadamia bio (Accent Bio, Kenya)",
+"cat":"Lipides",
+"n":{
+"kcal":734.0,
+"p":8.5,
+"f":73.0,
+"c":5.1,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 paquet",
+"g":125.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-pistaches-grillees-salees-bio-rapunzel-espagne",
+"nom":"Pistaches grillées salées bio (Rapunzel, Espagne)",
+"cat":"Lipides",
+"n":{
+"kcal":631.0,
+"p":22.0,
+"f":53.0,
+"c":12.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 sachet",
+"g":175.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-pate-en-croute-ciqual-2025-code-8391",
+"nom":"Pâté en croûte (Ciqual 2025, code 8391)",
+"cat":"Lipides",
+"n":{
+"kcal":303.0,
+"p":9.96,
+"f":19.3,
+"c":21.7,
+"se":0.0,
+"ret":267.0,
+"k":151.0,
+"fib":1.5,
+"sug":1.5,
+"pol":0.0,
+"na":733.0,
+"mg":15.8
+},
+"u":[
+{
+"l":"1 portion",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (8391)"
+},
+{
+"id":"p-emmental",
+"nom":"Emmental",
+"cat":"Lipides",
+"n":{
+"kcal":367.0,
+"p":28.2,
+"f":28.3,
+"c":0.0,
+"se":5.26,
+"ret":266.0,
+"k":94.7
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-ossau-iraty",
+"nom":"Ossau-Iraty",
+"cat":"Lipides",
+"n":{
+"kcal":428.0,
+"p":24.2,
+"f":37.0,
+"c":0.0,
+"se":0.0,
+"ret":273.0,
+"k":45.7
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-80-jean-paul-hevin-perou",
+"nom":"Chocolat noir 80 % (Jean-Paul Hévin, Pérou)",
+"cat":"Lipides",
+"n":{
+"kcal":575.0,
+"p":8.7,
+"f":46.0,
+"c":23.0,
+"se":5.0,
+"ret":0.0,
+"k":715.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-maquereau-au-naturel-egoutte",
+"nom":"Maquereau au naturel, égoutté",
+"cat":"Lipides",
+"n":{
+"kcal":229.0,
+"p":19.0,
+"f":17.0,
+"c":0.0,
+"se":45.0,
+"ret":40.0,
+"k":330.0
+},
+"u":[
+{
+"l":"1 boîte égouttée",
+"g":79.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-anchois-entiers-a-l-huile-d-olive-phare-d-eckmuhl-egouttes",
+"nom":"Anchois entiers à l'huile d'olive (Phare d'Eckmühl), égouttés",
+"cat":"Lipides",
+"n":{
+"kcal":245.0,
+"p":23.0,
+"f":17.0,
+"c":0.0,
+"se":0.0,
+"ret":0.0,
+"k":250.0
+},
+"u":[
+{
+"l":"1 boîte égouttée",
+"g":87.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-oeuf-entier",
+"nom":"Oeuf entier",
+"cat":"Lipides",
+"n":{
+"kcal":143.0,
+"p":12.6,
+"f":9.9,
+"c":0.7,
+"se":30.0,
+"ret":140.0,
+"k":138.0
+},
+"u":[
+{
+"l":"1 oeuf",
+"g":50.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-maquereau-cru-sashimi",
+"nom":"Maquereau CRU (sashimi)",
+"cat":"Lipides",
+"n":{
+"kcal":205.0,
+"p":18.6,
+"f":13.9,
+"c":0.0,
+"se":44.0,
+"ret":40.0,
+"k":330.0
+},
+"u":[
+{
+"l":"1 tranche",
+"g":15.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-parmesan",
+"nom":"Parmesan",
+"cat":"Lipides",
+"n":{
+"kcal":392.0,
+"p":35.0,
+"f":26.0,
+"c":0.5,
+"se":22.5,
+"ret":200.0,
+"k":92.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-saumon-cru-sashimi",
+"nom":"Saumon cru / sashimi",
+"cat":"Lipides",
+"n":{
+"kcal":190.0,
+"p":20.5,
+"f":12.0,
+"c":0.0,
+"se":36.0,
+"ret":13.0,
+"k":420.0
+},
+"u":[
+{
+"l":"1 tranche",
+"g":15.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-saumon-d-elevage-ecosse-cru",
+"nom":"Saumon d'élevage (Écosse), cru",
+"cat":"Lipides",
+"n":{
+"kcal":194.0,
+"p":20.0,
+"f":12.4,
+"c":0.0,
+"se":15.0,
+"ret":13.0,
+"k":380.0
+},
+"u":[
+{
+"l":"1 pavé",
+"g":275.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-noix-de-coco-amande-mure-fraiche-ciqual-2017-code-15006",
+"nom":"Noix de coco, amande mûre fraîche (Ciqual 2017, code 15006)",
+"cat":"Lipides",
+"n":{
+"kcal":365.0,
+"p":3.6,
+"f":33.5,
+"c":7.15,
+"se":10.1,
+"ret":0.0,
+"k":356.0,
+"fib":10.6,
+"sug":4.69,
+"na":18.5,
+"mg":32.0
+},
+"u":[
+{
+"l":"1 noix (chair)",
+"g":397.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (15006)"
+},
+{
+"id":"p-beurre-cru-demi-sel-fontaine-des-veuves-pamplie",
+"nom":"Beurre cru demi-sel (Fontaine des Veuves, Pamplie)",
+"cat":"Lipides",
+"n":{
+"kcal":733.0,
+"p":0.6,
+"f":81.0,
+"c":0.5,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-fromage-de-brebis-au-lait-cru-ciqual-2017-code-12827-pate-pr",
+"nom":"Fromage de brebis au lait cru (Ciqual 2017, code 12827, pâte pressée)",
+"cat":"Lipides",
+"n":{
+"kcal":384.0,
+"p":23.9,
+"f":32.3,
+"c":0.0,
+"se":0.0,
+"ret":263.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-saint-nectaire-fermier-lait-cru-ciqual-2025-code-12751",
+"nom":"Saint-Nectaire fermier, lait cru (Ciqual 2025, code 12751)",
+"cat":"Lipides",
+"n":{
+"kcal":360.0,
+"p":22.3,
+"f":29.8,
+"c":1.2,
+"se":0.0,
+"ret":0.0,
+"k":0.0,
+"fib":0.0,
+"sug":0.25,
+"pol":0.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (12751)"
+},
+{
+"id":"p-pate-de-lapin-ciqual-2017",
+"nom":"Pâté de lapin (Ciqual 2017)",
+"cat":"Lipides",
+"n":{
+"kcal":247.0,
+"p":16.3,
+"f":20.2,
+"c":0.0,
+"se":0.0,
+"ret":0.0,
+"k":311.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-cervelle-d-agneau-crue-ciqual-code-40002",
+"nom":"Cervelle d'agneau, crue (Ciqual, code 40002)",
+"cat":"Lipides",
+"n":{
+"kcal":121.0,
+"p":10.4,
+"f":8.58,
+"c":0.49,
+"se":0.0,
+"ret":0.0,
+"k":296.0,
+"fib":0.0,
+"pol":0.0,
+"na":112.0,
+"mg":12.0
+},
+"u":[
+{
+"l":"1 cervelle",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (40002)"
+},
+{
+"id":"p-oeufs-au-lait-vanille-gaborit-lait-de-jersiaise",
+"nom":"Oeufs au lait vanille (Gaborit, lait de Jersiaise)",
+"cat":"Lipides",
+"n":{
+"kcal":131.0,
+"p":4.77,
+"f":6.79,
+"c":12.64,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 pot 125 g",
+"g":125.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-90-noir-absolu-auchan",
+"nom":"Chocolat noir 90 % Noir Absolu (Auchan)",
+"cat":"Lipides",
+"n":{
+"kcal":624.0,
+"p":12.0,
+"f":54.0,
+"c":16.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-gel-maurten-gel-100",
+"nom":"Gel Maurten GEL 100",
+"cat":"Glucides",
+"n":{
+"kcal":250.0,
+"p":0.0,
+"f":0.0,
+"c":62.5,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 sachet",
+"g":40.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-myrtilles-fraiches",
+"nom":"Myrtilles fraîches",
+"cat":"Glucides",
+"n":{
+"kcal":57.0,
+"p":0.7,
+"f":0.3,
+"c":12.0,
+"se":0.0,
+"ret":0.0,
+"k":77.0
+},
+"u":[
+{
+"l":"1 myrtille",
+"g":1.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-gingembre-frais",
+"nom":"Gingembre frais",
+"cat":"Glucides",
+"n":{
+"kcal":80.0,
+"p":1.8,
+"f":0.8,
+"c":15.8,
+"se":1.0,
+"ret":0.0,
+"k":415.0
+},
+"u":[
+{
+"l":"1 morceau",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-citron-jus",
+"nom":"Citron (jus)",
+"cat":"Glucides",
+"n":{
+"kcal":22.0,
+"p":0.4,
+"f":0.2,
+"c":2.5,
+"se":0.0,
+"ret":0.0,
+"k":102.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":15.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-poivron-rouge",
+"nom":"Poivron rouge",
+"cat":"Glucides",
+"n":{
+"kcal":26.0,
+"p":1.0,
+"f":0.3,
+"c":4.5,
+"se":0.0,
+"ret":0.0,
+"k":210.0
+},
+"u":[
+{
+"l":"1 poivron",
+"g":150.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-haricots-verts-cuits",
+"nom":"Haricots verts cuits",
+"cat":"Glucides",
+"n":{
+"kcal":28.0,
+"p":1.9,
+"f":0.2,
+"c":3.4,
+"se":1.0,
+"ret":0.0,
+"k":212.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":150.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-brocoli-cuit",
+"nom":"Brocoli cuit",
+"cat":"Glucides",
+"n":{
+"kcal":35.0,
+"p":2.4,
+"f":0.4,
+"c":4.0,
+"se":2.0,
+"ret":0.0,
+"k":340.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":150.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-citron-entier-chair",
+"nom":"Citron entier (chair)",
+"cat":"Glucides",
+"n":{
+"kcal":28.0,
+"p":0.9,
+"f":0.3,
+"c":1.6,
+"se":0.0,
+"ret":0.0,
+"k":138.0
+},
+"u":[
+{
+"l":"1 citron",
+"g":80.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-shao-mai-aux-crevettes",
+"nom":"Shao mai aux crevettes",
+"cat":"Glucides",
+"n":{
+"kcal":180.0,
+"p":14.0,
+"f":7.0,
+"c":18.0,
+"se":20.0,
+"ret":5.0,
+"k":150.0
+},
+"u":[
+{
+"l":"1 pièce",
+"g":25.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-salade-verte",
+"nom":"Salade verte",
+"cat":"Glucides",
+"n":{
+"kcal":15.0,
+"p":1.4,
+"f":0.2,
+"c":1.0,
+"se":1.0,
+"ret":0.0,
+"k":210.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":50.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-banane-bio",
+"nom":"Banane bio",
+"cat":"Glucides",
+"n":{
+"kcal":89.0,
+"p":1.1,
+"f":0.3,
+"c":20.0,
+"se":0.0,
+"ret":0.0,
+"k":360.0
+},
+"u":[
+{
+"l":"1 banane",
+"g":104.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-fraises-fraiches",
+"nom":"Fraises fraîches",
+"cat":"Glucides",
+"n":{
+"kcal":35.0,
+"p":0.7,
+"f":0.3,
+"c":6.0,
+"se":0.4,
+"ret":0.0,
+"k":150.0
+},
+"u":[
+{
+"l":"1 fraise",
+"g":12.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-framboises-fraiches",
+"nom":"Framboises fraîches",
+"cat":"Glucides",
+"n":{
+"kcal":40.0,
+"p":1.2,
+"f":0.6,
+"c":4.6,
+"se":0.2,
+"ret":0.0,
+"k":170.0
+},
+"u":[
+{
+"l":"1 framboise",
+"g":4.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-pomme-pulpe-et-peau-crue",
+"nom":"Pomme (pulpe et peau, crue)",
+"cat":"Glucides",
+"n":{
+"kcal":53.0,
+"p":0.3,
+"f":0.2,
+"c":11.3,
+"se":0.0,
+"ret":0.0,
+"k":107.0
+},
+"u":[
+{
+"l":"1 pomme",
+"g":150.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-concombre-pulpe-et-peau-cru",
+"nom":"Concombre (pulpe et peau, cru)",
+"cat":"Glucides",
+"n":{
+"kcal":15.0,
+"p":0.6,
+"f":0.1,
+"c":2.4,
+"se":0.0,
+"ret":0.0,
+"k":140.0
+},
+"u":[
+{
+"l":"1 concombre",
+"g":420.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-haricots-verts-extra-fins-appertises-egouttes",
+"nom":"Haricots verts extra-fins appertisés, égouttés",
+"cat":"Glucides",
+"n":{
+"kcal":20.0,
+"p":1.4,
+"f":0.1,
+"c":2.3,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 boîte égouttée",
+"g":390.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-melon-charentais-brut-ecorce-et-graines-comprises",
+"nom":"Melon charentais (brut, écorce et graines comprises)",
+"cat":"Glucides",
+"n":{
+"kcal":47.0,
+"p":0.85,
+"f":0.38,
+"c":11.1,
+"se":0.0,
+"ret":0.0,
+"k":285.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-baies-de-goji-sechees-bio-ecoidees-qinghai",
+"nom":"Baies de goji séchées bio (Ecoidées, Qinghai)",
+"cat":"Glucides",
+"n":{
+"kcal":305.0,
+"p":10.0,
+"f":2.3,
+"c":57.2,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-kefir-de-brebis-gaborit",
+"nom":"Kéfir de brebis (Gaborit)",
+"cat":"Glucides",
+"n":{
+"kcal":43.0,
+"p":5.64,
+"f":0.43,
+"c":4.12,
+"se":2.0,
+"ret":0.0,
+"k":150.0
+},
+"u":[
+{
+"l":"1 pot 125 g",
+"g":125.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-kefir-de-brebis-400-g-gaborit",
+"nom":"Kéfir de brebis 400 g (Gaborit)",
+"cat":"Glucides",
+"n":{
+"kcal":43.0,
+"p":5.64,
+"f":0.43,
+"c":4.12,
+"se":2.0,
+"ret":0.0,
+"k":150.0
+},
+"u":[
+{
+"l":"½ pot (200 g)",
+"g":200.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-courgettes-cuisinees-aux-tomates-et-oignons-conserve",
+"nom":"Courgettes cuisinées aux tomates et oignons (conserve)",
+"cat":"Glucides",
+"n":{
+"kcal":62.0,
+"p":1.8,
+"f":3.4,
+"c":5.5,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 boîte",
+"g":375.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-oignon-rouge-cru-ciqual-2020",
+"nom":"Oignon rouge, cru (Ciqual 2020)",
+"cat":"Glucides",
+"n":{
+"kcal":36.3,
+"p":1.31,
+"f":0.4,
+"c":5.63,
+"se":0.0,
+"ret":0.0,
+"k":190.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-ail-gousse",
+"nom":"Ail (gousse)",
+"cat":"Condiments",
+"n":{
+"kcal":131.0,
+"p":6.4,
+"f":0.5,
+"c":28.0,
+"se":14.0,
+"ret":0.0,
+"k":400.0
+},
+"u":[
+{
+"l":"1 gousse",
+"g":4.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-tamari-sauce-soja-sans-gluten",
+"nom":"Tamari (sauce soja sans gluten)",
+"cat":"Condiments",
+"n":{
+"kcal":96.0,
+"p":12.1,
+"f":0.0,
+"c":5.3,
+"se":1.0,
+"ret":0.0,
+"k":210.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":15.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-vinaigre-balsamique-usda-sr-legacy-172241",
+"nom":"Vinaigre balsamique (USDA SR Legacy 172241)",
+"cat":"Condiments",
+"n":{
+"kcal":88.0,
+"p":0.49,
+"f":0.0,
+"c":17.03,
+"se":0.0,
+"ret":0.0,
+"k":112.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":16.0
+}
+],
+"fibInclus":true,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-biscuits-petit-dejeuner-chocolat-belvita-lu",
+"nom":"Biscuits petit déjeuner chocolat BelVita (LU)",
+"cat":"Occasionnel",
+"n":{
+"kcal":439.0,
+"p":7.9,
+"f":14.0,
+"c":66.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 biscuit",
+"g":12.5
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-repas-au-restaurant-28-07-estimation",
+"nom":"Repas au restaurant 28/07 (estimation)",
+"cat":"Occasionnel",
+"n":{
+"kcal":1070.0,
+"p":50.0,
+"f":70.0,
+"c":60.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-brioche-moelleux-au-chocolat-29-07-estimation",
+"nom":"Brioche + moelleux au chocolat 29/07 (estimation)",
+"cat":"Occasionnel",
+"n":{
+"kcal":985.0,
+"p":16.5,
+"f":50.0,
+"c":117.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-pain-de-campagne-ciqual-2025-code-7100",
+"nom":"Pain de campagne (Ciqual 2025, code 7100)",
+"cat":"Occasionnel",
+"n":{
+"kcal":253.0,
+"p":7.52,
+"f":1.3,
+"c":50.0,
+"se":20.0,
+"ret":0.0,
+"k":190.0,
+"fib":4.3,
+"sug":2.5,
+"pol":0.0,
+"na":474.0,
+"mg":33.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (7100)"
+},
+{
+"id":"p-brioche-aux-pepites-de-chocolat-preemballee-ciqual-2017",
+"nom":"Brioche aux pépites de chocolat, préemballée (Ciqual 2017)",
+"cat":"Occasionnel",
+"n":{
+"kcal":341.0,
+"p":8.56,
+"f":11.2,
+"c":51.6,
+"se":0.0,
+"ret":0.0,
+"k":170.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-vin-blanc-sec-ciqual-code-5215",
+"nom":"Vin blanc sec (Ciqual, code 5215)",
+"cat":"Occasionnel",
+"n":{
+"kcal":55.3,
+"p":0.25,
+"f":0.0,
+"c":0.17,
+"se":20.0,
+"ret":0.0,
+"k":84.3,
+"fib":0.0,
+"sug":0.17,
+"na":2.5,
+"mg":7.3
+},
+"u":[
+{
+"l":"1 verre (10 cl)",
+"g":100.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (5215)"
+},
+{
+"id":"p-riz-au-lait-tradition-gaborit-17-10",
+"nom":"Riz au lait Tradition (Gaborit) 17/10",
+"cat":"Occasionnel",
+"n":{
+"kcal":130.0,
+"p":3.98,
+"f":5.32,
+"c":16.54,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 pot 140 g",
+"g":140.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-chocolat-noir-100-dattes-et-graines-sans-sucres-ajoutes-dard",
+"nom":"Chocolat noir 100 % dattes et graines, sans sucres ajoutés (Dardenne)",
+"cat":"Occasionnel",
+"n":{
+"kcal":554.0,
+"p":10.0,
+"f":44.0,
+"c":21.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 carré",
+"g":10.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-ghee-beurre-clarifie-bio-gaborit",
+"nom":"Ghee beurre clarifié bio (Gaborit)",
+"cat":"Occasionnel",
+"n":{
+"kcal":900.0,
+"p":0.0,
+"f":100.0,
+"c":0.0,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-abondance-au-lait-cru-ciqual-2020-code-12112",
+"nom":"Abondance au lait cru (Ciqual 2020, code 12112)",
+"cat":"Occasionnel",
+"n":{
+"kcal":393.0,
+"p":27.1,
+"f":31.6,
+"c":0.2,
+"se":0.0,
+"ret":0.0,
+"k":120.0,
+"fib":0.08,
+"sug":0.1,
+"pol":0.0,
+"na":690.0,
+"mg":28.0
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA) — fibres et minéraux complétés par Ciqual 2025 (12112)"
+},
+{
+"id":"p-fromage-de-chevre-frais-au-lait-cru-ciqual-2013-type-crottin",
+"nom":"Fromage de chèvre frais au lait cru (Ciqual 2013, type crottin ou bûchette fraîche)",
+"cat":"Occasionnel",
+"n":{
+"kcal":222.0,
+"p":13.8,
+"f":17.2,
+"c":2.3,
+"se":9.88,
+"ret":130.0,
+"k":59.2
+},
+"u":[
+{
+"l":"1 portion",
+"g":30.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-biere-ipa-biclou-5-5-ciqual-2017-biere-speciale-5-6",
+"nom":"Bière IPA Biclou 5,5 % (Ciqual 2017, bière « spéciale » 5-6°)",
+"cat":"Occasionnel",
+"n":{
+"kcal":56.0,
+"p":0.48,
+"f":0.0,
+"c":4.55,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 bouteille 25 cl",
+"g":250.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-gateau-de-semoule-de-riz-sur-lit-de-poire-ferme-des-peuplier",
+"nom":"Gâteau de semoule de riz sur lit de poire (Ferme des Peupliers)",
+"cat":"Occasionnel",
+"n":{
+"kcal":122.0,
+"p":3.7,
+"f":3.5,
+"c":19.1,
+"se":0.0,
+"ret":0.0,
+"k":0.0
+},
+"u":[
+{
+"l":"1 pot 125 g",
+"g":125.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-creme-crue-de-normandie-sylvain-hardel-ciqual-2013-creme-de-",
+"nom":"Crème crue de Normandie (Sylvain Hardel) (Ciqual 2013, crème de lait ≥ 30 % MG, fluide, rayon frais)",
+"cat":"Occasionnel",
+"n":{
+"kcal":312.0,
+"p":2.2,
+"f":32.4,
+"c":2.57,
+"se":1.2,
+"ret":0.0,
+"k":127.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":15.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-echalote-crue-ciqual-2013",
+"nom":"Échalote, crue (Ciqual 2013)",
+"cat":"Occasionnel",
+"n":{
+"kcal":76.1,
+"p":1.9,
+"f":0.15,
+"c":15.9,
+"se":0.0,
+"ret":0.0,
+"k":242.0
+},
+"u":[],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+},
+{
+"id":"p-creme-fraiche-crue-ciqual-2013-creme-30-mg-epaisse",
+"nom":"Crème fraîche crue (Ciqual 2013, crème ≥ 30 % MG épaisse)",
+"cat":"Occasionnel",
+"n":{
+"kcal":301.0,
+"p":2.26,
+"f":31.0,
+"c":2.8,
+"se":2.2,
+"ret":0.0,
+"k":101.0
+},
+"u":[
+{
+"l":"1 c. à soupe",
+"g":15.0
+}
+],
+"fibInclus":false,
+"src":"Votre table (étiquette, Ciqual ou USDA)"
+}
+]
