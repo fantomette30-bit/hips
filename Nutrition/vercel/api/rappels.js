@@ -28,7 +28,12 @@ function egal(a, b) {
   return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);
 }
 const authorised = (code) => !!process.env.SYNC_CODE && egal(code, process.env.SYNC_CODE);
-const cronOk = (req) => !!process.env.CRON_SECRET && egal(req.headers.get('authorization'), 'Bearer ' + process.env.CRON_SECRET);
+/* Avec CRON_SECRET défini (recommandé), Vercel l'envoie dans l'en-tête Authorization et lui seul est accepté.
+   Sans lui, seule la signature de l'agent planificateur de Vercel est vérifiée ; l'appel ne fait de toute façon
+   qu'envoyer, une seule fois par jour, les rappels déjà dus. */
+const cronOk = (req) => process.env.CRON_SECRET
+  ? egal(req.headers.get('authorization'), 'Bearer ' + process.env.CRON_SECRET)
+  : /^vercel-cron\//.test(req.headers.get('user-agent') || '') || req.headers.has('x-vercel-cron-schedule');
 
 const pathFor = (what) => `sync/${createHash('sha256').update(process.env.SYNC_CODE).digest('hex').slice(0, 32)}-${what}.json`;
 async function readDoc(what) {
