@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -1337,22 +1337,23 @@ function openGarmin() {
         <label class="field" style="margin-top:10px"><span>Code de synchro (le même sur l'iPhone et l'iPad)</span><input class="input" id="gcode" value="${esc(r.syncCode)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <div class="row wrap" style="gap:8px"><button class="btn primary" id="gnow">Synchroniser maintenant</button><button class="btn" id="gcopy" ${r.syncCode ? '' : 'disabled'}>Copier l'adresse du raccourci</button></div>
       </div>
-      <details class="small" open><summary><b>Mettre en place le raccourci (une seule fois, 5 minutes)</b></summary><ol class="just" style="padding-left:18px">
-        <li><b>Garmin Connect</b> → Plus (≡) → Réglages → Apps connectées → <b>Santé</b> : autorisez au minimum <i>Entraînements</i>, <i>Énergie active</i> et <i>Poids</i>.</li>
-        <li>Touchez <b>« Copier l'adresse du raccourci »</b> ci-dessus.</li>
-        <li>App <b>Raccourcis</b> → + → nommez-le « Carnet Céto ». Ajoutez dans l'ordre :
-          <ul style="padding-left:16px">
-          <li>« Texte » : collez l'adresse copiée. Puis « Définir la variable » → <i>Adresse</i>.</li>
-          <li>« Rechercher des échantillons de santé » : <i>Poids</i>, date de début « dans les 7 derniers jours », trier par date de début, le plus récent d'abord.</li>
-          <li>« Répéter avec chaque élément » : à l'intérieur, « Texte » <code>P;</code>[Date de début de l'élément, format personnalisé <code>yyyy-MM-dd HH:mm</code>]<code>;</code>[Élément] puis « Ajouter à la variable » <i>Lignes</i>.</li>
-          <li>« Rechercher des échantillons de santé » : <i>Entraînements</i>, date de début « dans les 3 derniers jours ». « Répéter avec chaque élément » : Texte <code>S;</code>[Date de début, même format]<code>;</code>[Type]<code>;</code>[Durée]<code>;</code>[Énergie active] → « Ajouter à la variable » <i>Lignes</i>.</li>
-          <li>« Combiner le texte » : <i>Lignes</i>, avec « Nouvelle ligne ».</li>
-          <li>« Obtenir le contenu de l'URL » : URL = <i>Adresse</i>, méthode <b>POST</b>, corps de requête <b>Fichier</b> = <i>Texte combiné</i>.</li>
-          <li>(Facultatif) « Afficher la notification » : <i>Contenu de l'URL</i>, pour voir la réponse du relais.</li></ul></li>
-        <li>Onglet <b>Automatisation</b> → + → <i>Heure de la journée</i> → 9 h 00, tous les jours → <b>Exécuter immédiatement</b> → raccourci « Carnet Céto ». Créez-en une seconde à 21 h 00.</li>
-        <li>Testez : lancez le raccourci à la main. Il répond « Reçu : … pesée(s), … séance(s) ». Revenez ici et touchez « Synchroniser maintenant ».</li></ol>
-        <p class="just">Si votre version d'iOS ne propose pas le type <i>Entraînements</i>, utilisez <i>Énergie active</i> du jour avec « Calculer les statistiques » → Somme, et la ligne <code>J;</code>[date du jour <code>yyyy-MM-dd</code>]<code>;</code>[somme] ; choisissez alors dans Réglages « Énergie active Garmin… ajoutée au budget ».</p>
-        <p class="just muted">Garmin Connect n'écrit dans Santé qu'après une synchronisation de la montre ou de la balance avec l'app Garmin ouverte : ouvrez-la une fois après la séance ou la pesée.</p></details>
+      <details class="small" open><summary><b>Mettre en place le raccourci (une seule fois, 5 minutes)</b></summary>
+        <p class="just">Le raccourci lit chaque jour dans l'app Santé votre <b>pesée du jour</b> et votre <b>énergie active du jour</b> (écrites par Garmin Connect), puis les envoie ici.</p>
+        <ol class="just" style="padding-left:18px">
+        <li><b>Garmin Connect</b> → <i>Plus</i> → <i>Réglages</i> → <i>Apps connectées</i> → <b>Apple Santé</b> : activez <i>Poids</i> et <i>Énergie active</i>.</li>
+        <li>Ici, touchez <b>« Copier l'adresse du raccourci »</b>.</li>
+        <li>Ouvrez l'app <b>Raccourcis</b> → <b>+</b> (en haut à droite). Touchez le nom en haut et appelez-le <b>Carnet Céto</b>. Ajoutez ensuite ces 4 actions avec la barre de recherche du bas :
+          <ol style="padding-left:18px;list-style:lower-alpha">
+          <li><b>Rechercher des échantillons de santé</b> : touchez <i>Type</i> → <b>Poids</b>. Touchez <i>Ajouter un filtre</i> → <i>Date de début</i> <b>est aujourd'hui</b>. Activez <i>Limite</i> → <b>1</b>.</li>
+          <li><b>Rechercher des échantillons de santé</b> (une deuxième fois) : <i>Type</i> → <b>Énergie active</b>, filtre <i>Date de début</i> <b>est aujourd'hui</b>, sans limite.</li>
+          <li><b>Calculer les statistiques</b> : <b>Somme</b> de <i>Échantillons de santé</i> (le résultat de l'action b).</li>
+          <li><b>Obtenir le contenu de l'URL</b> : touchez <i>URL</i>, collez l'adresse copiée, puis tapez à la fin <code>&amp;p=</code>. Touchez <i>Variables</i> au-dessus du clavier → <b>Échantillons de santé</b> (celui de l'action a), puis touchez la variable insérée et choisissez <b>Valeur</b>. Tapez ensuite <code>&amp;k=</code> et insérez la variable <b>Statistiques</b>. Laissez la méthode sur <b>GET</b>.</li>
+          </ol>
+          Facultatif : ajoutez <b>Afficher la notification</b> avec <i>Contenu de l'URL</i> pour voir la réponse.</li>
+        <li>Touchez ▶︎ pour tester. La réponse doit être <b>« Carnet Céto a bien reçu : … »</b>. La première fois, l'iPhone demande l'accès à Santé : autorisez <i>Poids</i> et <i>Énergie active</i>.</li>
+        <li>Onglet <b>Automatisation</b> → <b>+</b> → <b>Heure de la journée</b> → <b>21:00</b>, <i>Quotidiennement</i> → <b>Exécuter immédiatement</b> → <i>Suivant</i> → raccourci <b>Carnet Céto</b>. Vous pouvez en créer une seconde à 10:00 pour la pesée du matin.</li>
+        <li>Dans Carnet Céto → <b>Réglages</b> → « Énergie active Garmin de la journée entière » → <b>Ajoutée au budget</b>, pour que votre activité (kettlebell compris) s'ajoute automatiquement à votre budget calorique.</li></ol>
+        <p class="just muted">Garmin Connect n'écrit dans Santé qu'après une synchronisation de la montre ou de la balance avec l'app Garmin : ouvrez-la une fois après la séance ou la pesée. Sans pesée ce jour-là, le raccourci répond « Rien de nouveau » ou n'envoie que l'activité : c'est normal.</p></details>
       <h3 style="margin:18px 0 8px">Saisie express</h3>
       <div class="grid-f"><label class="field"><span>Poids du matin (kg)</span><input class="input" inputmode="decimal" id="gw"></label>
       <label class="field"><span>Calories actives de la séance</span><input class="input" inputmode="numeric" id="gk"></label></div>

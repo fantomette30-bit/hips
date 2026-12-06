@@ -127,11 +127,41 @@ async function encouragement(url) {
   } catch { return ''; }
 }
 
+const aujourdhui = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+async function recevoir(add, url, recu) {
+  const n = add.poids.length + add.seances.length + Object.keys(add.jours).length;
+  if (!n) return json({ ok: false, erreur: 'Aucune donnée reconnue', recu }, 400);
+  const doc = mergeGarmin(await readDoc('garmin'), add);
+  await writeDoc('garmin', doc);
+  const jr = Object.entries(add.jours).map(([, k]) => `${k} kcal d'activité`);
+  const pr = add.poids.map((x) => `${fr(x.kg)} kg`);
+  let msg = (pr.length || jr.length) && !add.seances.length
+    ? `Carnet Céto a bien reçu : ${[...pr, ...jr].join(', ')}.`
+    : `Reçu : ${add.poids.length} pesée(s), ${add.seances.length} séance(s), ${Object.keys(add.jours).length} journée(s).`;
+  const tend = tendance(doc.poids);
+  if (tend) msg += `\n${tend}`;
+  const enc = await encouragement(url);
+  if (enc) msg += `\n${enc}`;
+  return new Response(msg, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+}
+
 async function handle(request) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code') || request.headers.get('x-sync-code');
   const what = url.searchParams.get('what') === 'etat' ? 'etat' : 'garmin';
   if (!authorised(code)) return json({ ok: false, erreur: 'Code de synchro invalide' }, 401);
+
+  /* Raccourci simplifié : GET …&p=<poids du jour>&k=<énergie active du jour> (valeurs vides acceptées). */
+  const pQ = url.searchParams.get('p'), kQ = url.searchParams.get('k');
+  if (what === 'garmin' && request.method === 'GET' && (pQ !== null || kQ !== null)) {
+    const d = url.searchParams.get('d') || aujourdhui();
+    const add = { poids: [], seances: [], jours: {} };
+    let kg = number(pQ); if (/lb/i.test(pQ || '')) kg *= 0.45359237;
+    if (kg > 20 && kg < 400) add.poids.push({ d, h: '', kg: Math.round(kg * 100) / 100 });
+    const kcal = number(kQ); if (kcal >= 0 && kcal < 10000) add.jours[d] = Math.round(kcal);
+    if (!add.poids.length && !Object.keys(add.jours).length) return new Response("Rien de nouveau dans Santé pour aujourd'hui (ni pesée ni activité).", { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    return recevoir(add, url, '');
+  }
 
   if (request.method === 'GET') return json({ ok: true, what, doc: await readDoc(what) });
 
@@ -140,16 +170,7 @@ async function handle(request) {
     let add;
     try { const j = JSON.parse(body); add = { poids: j.poids || [], seances: j.seances || [], jours: j.jours || {} }; }
     catch { add = parseText(body); }
-    const n = add.poids.length + add.seances.length + Object.keys(add.jours).length;
-    if (!n) return json({ ok: false, erreur: 'Aucune donnée reconnue', recu: body.slice(0, 300) }, 400);
-    const doc = mergeGarmin(await readDoc('garmin'), add);
-    await writeDoc('garmin', doc);
-    let msg = `Reçu : ${add.poids.length} pesée(s), ${add.seances.length} séance(s), ${Object.keys(add.jours).length} journée(s).`;
-    const tend = tendance(doc.poids);
-    if (tend) msg += `\n${tend}`;
-    const enc = await encouragement(url);
-    if (enc) msg += `\n${enc}`;
-    return new Response(msg, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    return recevoir(add, url, body.slice(0, 300));
   }
 
   if (what === 'etat' && (request.method === 'PUT' || request.method === 'POST')) {
