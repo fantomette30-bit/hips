@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.7';
+const VERSION = '1.2.8';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -39,6 +39,14 @@ const nowHM = () => new Date().toTimeString().slice(0, 5);
 
 function toast(msg, ms = 2400) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
+}
+function toastAction(msg, lbl, fn, ms = 5000) {
+  const t = $('#toast'); t.textContent = '';
+  const sp = document.createElement('span'); sp.textContent = msg;
+  const b = document.createElement('button'); b.className = 'toast-btn'; b.textContent = lbl;
+  b.onclick = () => { t.hidden = true; clearTimeout(toast._t); fn(); };
+  t.append(sp, b); t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
 }
 
@@ -123,6 +131,14 @@ const SYNCED = ['journal', 'poids', 'exercices', 'cetones', 'mesAliments', 'repa
 function stamp() {
   const now = Date.now();
   for (const k of SYNCED) for (const x of S[k]) { if (!x.id) x.id = k.slice(0, 2) + '-' + (x.d || '') + '-' + hash(JSON.stringify(x)); if (!x.t) x.t = now; }
+}
+/* Supprime un élément et propose « Annuler » pendant 5 s (rétabli sous un nouvel identifiant pour la synchro). */
+function supprimerAvecAnnulation(kind, id, label) {
+  const x = S[kind].find(o => o.id === id); if (!x) return;
+  del(kind, o => o.id === id); save(); render();
+  toastAction(`${label.length > 26 ? label.slice(0, 25).trim() + '…' : label} supprimé`, 'Annuler', () => {
+    S[kind].push({ ...x, id: uid(), t: Date.now() }); save(); render(); toast('Rétabli');
+  });
 }
 function del(kind, pred) {
   const now = Date.now();
@@ -346,19 +362,21 @@ function vJournal() {
   return `
   <div class="vhead"><h1>Journal</h1><button class="btn small ghost" data-act="copyday">Copier depuis…</button></div>
   <div class="datenav"><button data-dnav="-1" aria-label="Jour précédent">‹</button><input type="date" class="dlabel input" value="${d}" data-act="pickdate" aria-label="Choisir une date"><button data-dnav="1" aria-label="Jour suivant">›</button></div>
+  ${d !== iso() ? `<div class="today-pill"><button class="chip" data-today>Revenir à aujourd'hui</button></div>` : ''}
   <div class="card"><div class="row between num" style="text-align:center">
     <div><b>${f0(G.base)}</b><div class="small muted">Objectif</div></div><span class="muted">−</span>
     <div><b>${f0(t.kcal)}</b><div class="small muted">Aliments</div></div><span class="muted">+</span>
     <div><b>${f0(G.exAj)}</b><div class="small muted">Exercice</div></div><span class="muted">=</span>
     <div><b class="${reste < 0 ? 'over-txt' : ''}">${f0(reste)}</b><div class="small muted">Restant</div></div></div>
     <div class="small muted" style="margin-top:10px;text-align:center">G. nets <b>${f1(t.net)}</b>/${f0(G.g.c)} g · L <b>${f0(t.f)}</b>/${f0(G.g.f)} g · P <b>${f0(t.p)}</b>/${f0(G.g.p)} g</div>
+    ${jauges([['Calories', t.kcal, G.base + G.exAj, 'var(--c-kcal)'], ['Glucides nets', t.net, G.g.c, 'var(--c-gluc)'], ['Protéines', t.p, G.g.p, 'var(--c-prot)']])}
   </div>
   <div class="grid-2"><div class="col">
   ${MEALS.slice(0, 2).map(m => mealCard(d, m, list)).join('')}
   </div><div class="col">
   ${MEALS.slice(2).map(m => mealCard(d, m, list)).join('')}
   <div class="card meal"><div class="meal-head"><h3>Exercice</h3><span class="kc num">${f0(G.ex)}</span></div>
-    ${ex.map(x => `<button class="item" data-exedit="${x.id}"><span class="t"><b>${esc(x.nom)}</b><span>${x.min ? f0(x.min) + ' min · ' : ''}${esc(x.src || '')}</span></span><span class="r num">${f0(x.kcal)}</span></button>`).join('')}
+    ${ex.map(x => `<div class="swipe" data-swk="exercices" data-swid="${x.id}"><button class="swipe-del" data-swdel tabindex="-1">Supprimer</button><button class="item" data-exedit="${x.id}"><span class="t"><b>${esc(x.nom)}</b><span>${x.min ? f0(x.min) + ' min · ' : ''}${esc(x.src || '')}</span></span><span class="r num">${f0(x.kcal)}</span></button></div>`).join('')}
     <div class="meal-foot"><span></span><button class="btn small" data-act="exercice">Ajouter une séance</button></div></div>
   <div class="card"><h3>Eau <span class="muted small num">${f0(S.eau[d] || 0)} ml</span></h3>
     <div class="row"><button class="btn small" data-eau="250">+ 250 ml</button><button class="btn small" data-eau="500">+ 500 ml</button><button class="btn small ghost" data-eau="-250">− 250</button></div></div>
@@ -367,12 +385,15 @@ function vJournal() {
   <div class="row wrap" style="gap:10px;margin-top:4px"><button class="btn primary" data-act="finjour">Terminer la journée</button><button class="btn" data-act="nutriments">Nutriments</button></div>`;
 }
 
+function jauges(rows) {
+  return `<div class="jauges">${rows.map(([l, v, max, c]) => { const p = max > 0 ? v / max : 0, over = p > 1.001; return `<div class="jauge"><span>${l}</span><div class="bar"><i style="width:${Math.min(100, p * 100).toFixed(1)}%;background:${over ? 'var(--alert)' : c}"></i></div><b class="${over ? 'over-txt' : ''}">${f0(p * 100)} %</b></div>`; }).join('')}</div>`;
+}
 function mealCard(d, m, list) {
   const items = list.filter(e => e.repas === m.id);
   const t = sumEntries(items);
   return `<div class="card meal"><div class="meal-head"><h3>${m.nom}</h3><div class="row"><span class="kc num">${f0(t.kcal)}</span><button class="iconbtn" data-mealmenu="${m.id}" aria-label="Options du repas">•••</button></div></div>
   ${items.length ? `<div class="meal-macros"><span>G.n. <b>${f1(t.net)}</b></span><span>L <b>${f0(t.f)}</b></span><span>P <b>${f0(t.p)}</b></span></div>` : ''}
-  ${items.map(e => `<button class="item" data-edit="${e.id}"><span class="t"><b>${esc(e.nom)}</b><span>${esc(e.marque ? e.marque + ' · ' : '')}${portionTxt(e)}</span></span><span class="r num">${f0(e.n.kcal)}<small>${f1(netC(e.n, e.fibInclus))} g G.n.</small></span></button>`).join('')}
+  ${items.map(e => `<div class="swipe" data-swk="journal" data-swid="${e.id}"><button class="swipe-del" data-swdel tabindex="-1">Supprimer</button><button class="item" data-edit="${e.id}"><span class="t"><b>${esc(e.nom)}</b><span>${esc(e.marque ? e.marque + ' · ' : '')}${portionTxt(e)}</span></span><span class="r num">${f0(e.n.kcal)}<small>${f1(netC(e.n, e.fibInclus))} g G.n.</small></span></button></div>`).join('')}
   <div class="meal-foot"><span></span><button class="btn small" data-add="${m.id}">Ajouter un aliment</button></div></div>`;
 }
 function portionTxt(e) {
@@ -557,6 +578,8 @@ function bindView(v) {
     const ds = b.dataset;
     if (ds.go) return go(ds.go);
     if (ds.dnav) { current.date = addDays(current.date, +ds.dnav); return render(); }
+    if ('today' in ds) { current.date = iso(); return render(); }
+    if ('swdel' in ds) { const w = b.closest('.swipe'); return w && supprimerLigne(w); }
     if (ds.add) return openSearch(ds.add, current.view === 'journal' ? current.date : iso());
     if (ds.edit) return openEntry(S.journal.find(x => x.id === ds.edit));
     if (ds.exedit) return openExercice(S.exercices.find(x => x.id === ds.exedit));
@@ -640,6 +663,60 @@ $$('#sheet [data-close]').forEach(b => b.addEventListener('click', closeSheet));
   };
   head.addEventListener('touchend', fin, { passive: true });
   head.addEventListener('touchcancel', fin, { passive: true });
+})();
+
+/* Supprimer une ligne du journal en la balayant vers la gauche (comme dans Mail). */
+function supprimerLigne(w) {
+  const kind = w.dataset.swk, id = w.dataset.swid, x = S[kind].find(o => o.id === id); if (!x) return;
+  w.style.height = w.offsetHeight + 'px'; w.classList.add('gone');
+  requestAnimationFrame(() => { w.style.height = '0px'; });
+  setTimeout(() => supprimerAvecAnnulation(kind, id, x.nom || 'Élément'), 220);
+}
+(() => {
+  let w = null, it = null, x0 = 0, y0 = 0, dx = 0, mode = '', base = 0, ouvert = null;
+  const fermer = (el) => { if (!el) return; const i = el.querySelector('.item'); i.style.transition = 'transform .2s'; i.style.transform = ''; el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) el.classList.remove('moving'); }, 220); if (ouvert === el) ouvert = null; };
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    w = e.touches.length === 1 ? e.target.closest('#view .swipe') : null;
+    if (ouvert && ouvert !== w) fermer(ouvert);
+    if (!w || t.clientX <= 30) { w = null; return; }
+    it = w.querySelector('.item'); x0 = t.clientX; y0 = t.clientY; dx = 0; mode = ''; base = w.classList.contains('open') ? -116 : 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!w) return;
+    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+    if (!mode) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; mode = Math.abs(mx) > Math.abs(my) ? 'h' : 'v'; }
+    if (mode !== 'h') return;
+    dx = Math.min(0, base + mx);
+    it.style.transition = 'none'; it.style.transform = `translateX(${dx}px)`; w.classList.add('moving');
+    w.classList.toggle('full', dx < -w.offsetWidth * 0.55);
+  }, { passive: true });
+  const fin = () => {
+    if (!w || mode !== 'h') { w = null; return; }
+    const el = w; w = null; supprimerLigne._bloque = Date.now();
+    it.style.transition = 'transform .2s';
+    if (dx < -el.offsetWidth * 0.55) { it.style.transform = `translateX(${-el.offsetWidth}px)`; supprimerLigne(el); }
+    else if (dx < -45) { it.style.transform = 'translateX(-116px)'; el.classList.add('open'); ouvert = el; }
+    else fermer(el);
+    el.classList.remove('full');
+  };
+  document.addEventListener('touchend', fin, { passive: true });
+  document.addEventListener('touchcancel', fin, { passive: true });
+  /* un balayage ne doit pas ouvrir la fiche de l'aliment */
+  document.addEventListener('click', e => {
+    if (supprimerLigne._bloque && Date.now() - supprimerLigne._bloque < 350 && e.target.closest('#view .swipe .item')) { e.stopPropagation(); e.preventDefault(); }
+    else if (ouvert && e.target.closest('#view .swipe.open .item')) { e.stopPropagation(); e.preventDefault(); fermer(ouvert); }
+  }, true);
+})();
+/* Journal : balayer la barre de date pour changer de jour. */
+(() => {
+  let x0 = null, y0 = 0;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = e.target.closest('#view .datenav, #view .vhead') && t.clientX > 30 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 == null || current.view !== 'journal') return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
+    if (Math.abs(dx) > 60 && dy < 40) { current.date = addDays(current.date, dx < 0 ? 1 : -1); render(); }
+  }, { passive: true });
 })();
 
 /* Retour : ferme la fenêtre ouverte, sinon revient à l'écran précédent. */
@@ -1057,7 +1134,7 @@ function openFood(food, ctx) {
   };
   if (ctx.entry && units[st.unit].l !== ctx.entry.unite) { st.unit = 0; st.qty = ctx.entry.g; }
   openSheet(ctx.entry ? 'Modifier' : 'Ajouter un aliment', (body, right) => {
-    right.innerHTML = `<button class="btn-text" data-save>${ctx.entry ? 'OK' : 'Ajouter'}</button>`;
+    right.innerHTML = ctx.entry ? '' : `<button class="btn-text" data-save>Ajouter</button>`;
     const draw = () => {
       const u = units[st.unit], g = (num(st.qty) || 0) * u.g, n = scale(food.n || {}, g);
       const net = netC(n, food.fibInclus), kc = Math.max(1, n.p * 4 + net * 4 + n.f * 9 || 1);
@@ -1080,19 +1157,30 @@ function openFood(food, ctx) {
       <div class="grid-f"><label class="field"><span>Repas</span><select class="input" id="fm">${MEALS.map(m => `<option value="${m.id}" ${m.id === st.meal ? 'selected' : ''}>${m.nom}</option>`).join('')}</select></label>
       <label class="field"><span>Date</span><input class="input" type="date" id="fd" value="${st.date}"></label></div>
       <div class="chips" style="margin-bottom:12px">${[0.5, 1, 1.5, 2].map(x => `<button class="chip" data-mul="${x}">× ${f1(x)}</button>`).join('')}${units.length > 1 ? '' : [50, 100, 150, 200].map(x => `<button class="chip" data-g="${x}">${x} g</button>`).join('')}</div>
-      <button class="btn primary block" data-save>${ctx.entry ? 'Enregistrer' : 'Ajouter au journal'}</button>
+      ${ctx.entry ? '<p class="small muted autosave">Les modifications sont enregistrées automatiquement.</p>' : '<button class="btn primary block" data-save>Ajouter au journal</button>'}
       ${ctx.pick && !ctx.entry ? `<button class="btn ghost block" style="margin-top:10px" data-pickadd>${ctx.pick.sel.has(food.id) ? 'Mettre à jour dans la sélection' : 'Cocher et choisir d\'autres aliments'}</button>` : ''}
-      ${ctx.entry ? '<button class="btn danger block" style="margin-top:10px" data-del>Supprimer de journal</button>' : ''}
+      ${ctx.entry ? '<button class="btn danger block" style="margin-top:10px" data-del>Supprimer du journal</button>' : ''}
       ${!ctx.entry && (food.src === 'off' || food.src === 'usda' || food.src === 'ciqual') ? '<button class="btn ghost block" style="margin-top:10px" data-keep>Ajouter à mes aliments</button>' : ''}
       ${food.src === 'moi' ? '<button class="btn ghost block" style="margin-top:10px" data-modif>Modifier la fiche de l\'aliment</button>' : ''}
       <h3 style="margin:18px 0 6px">Valeurs nutritionnelles de la portion</h3><div id="fnut"></div>
       <p class="small muted just">${food.fibInclus ? 'Source américaine : les glucides affichés incluent les fibres ; les glucides nets les déduisent.' : 'Source européenne : les glucides déclarés n\'incluent pas les fibres, ils sont donc déjà « nets »' + (R().deduirePolyols ? ' (polyols déduits, réglage actif).' : '.')} ${food.src === 'ciqual' ? 'Ciqual 2025, Anses, code ' + food.code + '.' : ''}</p>`;
     draw();
     const q = $('#fq', body), u = $('#fu', body);
-    q.oninput = () => { st.qty = q.value; draw(); };
-    u.onchange = () => { const old = units[st.unit].g * (num(st.qty) || 0); st.unit = +u.value; const nu = units[st.unit].g; st.qty = nu === 1 ? Math.round(old) : Math.round(old / nu * 100) / 100 || 1; q.value = String(st.qty).replace('.', ','); draw(); };
-    $('#fm', body).onchange = e => (st.meal = e.target.value);
-    $('#fd', body).onchange = e => (st.date = e.target.value || st.date);
+    /* entrée existante : chaque modification est enregistrée tout de suite, sans bouton */
+    const auto = debounce(() => {
+      if (!ctx.entry) return;
+      const unit = units[st.unit], qte = num(st.qty); if (!(qte > 0)) return;
+      const i = S.journal.findIndex(x => x.id === ctx.entry.id); if (i < 0) return;
+      const g = qte * unit.g;
+      S.journal[i] = { ...S.journal[i], d: st.date, repas: st.meal, g, qte, unite: unit.l, n: scale(food.n || {}, g), t: Date.now() };
+      ctx.entry = S.journal[i];
+      if (food.src !== 'rapide') pushRecent(food, { g, qte, unite: unit.l });
+      save(); render();
+    }, 300);
+    q.oninput = () => { st.qty = q.value; draw(); auto(); };
+    u.onchange = () => { const old = units[st.unit].g * (num(st.qty) || 0); st.unit = +u.value; const nu = units[st.unit].g; st.qty = nu === 1 ? Math.round(old) : Math.round(old / nu * 100) / 100 || 1; q.value = String(st.qty).replace('.', ','); draw(); auto(); };
+    $('#fm', body).onchange = e => { st.meal = e.target.value; auto(); };
+    $('#fd', body).onchange = e => { st.date = e.target.value || st.date; auto(); };
     const doSave = () => {
       const unit = units[st.unit], qte = num(st.qty);
       if (!(qte > 0)) return toast('Indiquez une quantité.');
@@ -1114,9 +1202,9 @@ function openFood(food, ctx) {
         ctx.pick.sel.set(food.id, { food, qte, unite: unit.l, g: qte * unit.g });
         closeSheet(); return toast(`Coché : ${ctx.pick.sel.size} aliment${ctx.pick.sel.size > 1 ? 's' : ''} dans la sélection`);
       }
-      const m = e.target.closest('[data-mul]'); if (m) { st.qty = Math.round((num(st.qty) || 1) * +m.dataset.mul * 100) / 100; q.value = String(st.qty).replace('.', ','); return draw(); }
-      const gg = e.target.closest('[data-g]'); if (gg) { st.unit = 0; u.value = 0; st.qty = +gg.dataset.g; q.value = st.qty; return draw(); }
-      if (e.target.closest('[data-del]')) { del('journal', x => x.id === ctx.entry.id); save(); render(); toast('Supprimé'); return closeSheet(); }
+      const m = e.target.closest('[data-mul]'); if (m) { st.qty = Math.round((num(st.qty) || 1) * +m.dataset.mul * 100) / 100; q.value = String(st.qty).replace('.', ','); draw(); return auto(); }
+      const gg = e.target.closest('[data-g]'); if (gg) { st.unit = 0; u.value = 0; st.qty = +gg.dataset.g; q.value = st.qty; draw(); return auto(); }
+      if (e.target.closest('[data-del]')) { const id = ctx.entry.id; ctx.entry = null; closeSheet(); return supprimerAvecAnnulation('journal', id, food.nom); }
       if (e.target.closest('[data-keep]')) { keepFood(food); return toast('Ajouté à « Mes aliments »'); }
       if (e.target.closest('[data-modif]')) return openCreateFood(food);
     };

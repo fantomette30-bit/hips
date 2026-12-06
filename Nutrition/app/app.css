@@ -349,3 +349,29 @@ details.small { margin-top: 12px; }
 details.small summary { padding: 10px 0; }
 /* bloc de recherche collant : fond sur toute la largeur, sans liste visible au-dessus ni sur les côtés */
 .search { top: -14px; margin: -14px -16px 0; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+
+/* 1.2.8 : balayer pour supprimer */
+.swipe { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); transition: height .2s ease; }
+.swipe:last-of-type { border-bottom: 0; }
+.swipe .item { position: relative; z-index: 1; background: var(--card); border-bottom: 0; touch-action: pan-y; will-change: transform; }
+.swipe-del { position: absolute; inset: 0 0 0 auto; width: 100%; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px;
+  background: var(--alert); color: #fff; border: 0; font-weight: 700; }
+.swipe.gone { opacity: .4; }
+/* toast avec bouton */
+.toast { display: flex; align-items: center; gap: 14px; justify-content: center; }
+.toast[hidden] { display: none; }
+.toast-btn { background: none; border: 0; color: var(--brume, #A8B8CC); font-weight: 800; padding: 6px 2px; min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
+/* jauges du journal */
+.jauges { display: grid; gap: 7px; margin-top: 12px; }
+.jauge { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); }
+.jauge b { text-align: right; color: var(--txt); font-weight: 700; }
+.jauge .bar { height: 8px; border-radius: 99px; background: var(--card2); overflow: hidden; }
+.jauge .bar i { display: block; height: 100%; border-radius: 99px; transition: width .4s ease; }
+.today-pill { display: flex; justify-content: center; margin: -4px 0 12px; }
+.autosave { text-align: center; margin: 4px 0 6px; }
+/* corrections 1.2.8 */
+.swipe-del { visibility: hidden; font-size: .92rem; padding-right: 16px; }
+.swipe.moving .swipe-del, .swipe.open .swipe-del { visibility: visible; }
+.toast:has(.toast-btn) { width: min(360px, 90vw); text-align: left; justify-content: space-between; }
+.toast > span { flex: 1; min-width: 0; }
+.toast-btn { white-space: nowrap; flex: none; }
