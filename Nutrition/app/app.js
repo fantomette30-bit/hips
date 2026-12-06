@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -269,6 +269,9 @@ function vAccueil() {
   <div class="vhead"><h1>Aujourd'hui</h1><button class="btn small ghost" data-go="journal">Journal</button></div>
   <div class="week">${week.map(w => `<div class="d ${days.has(w) ? 'done' : ''} ${w === d ? 'today' : ''}">${'LMMJVSD'[(parseIso(w).getDay() + 6) % 7]}<i>${days.has(w) ? '✓' : ''}</i></div>`).join('')}
     <div class="streak">${streak()}<small>jour${streak() > 1 ? 's' : ''} de suite</small></div></div>
+  ${!S.histo ? `<div class="card"><h3>Votre historique est prêt</h3><p class="small just" style="margin:0 0 10px">Journal depuis septembre, pesées, séances et objectifs : saisissez votre code personnel une seule fois pour les afficher sur cet appareil.</p>
+    <div class="row" style="gap:8px"><input class="input" id="hcode" placeholder="Code personnel" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1"><button class="btn primary" data-act="histo">Installer</button></div>
+    <button class="link small" data-act="histonon" style="margin-top:8px">Ne plus afficher</button></div>` : ''}
   ${coachCard()}
   <div class="grid-2"><div class="col">
   ${cardCalories(t, G, reste)}
@@ -573,6 +576,8 @@ function bindView(v) {
       case 'nutriments': return openNutriments(current.date);
       case 'nutriments7': return openNutriments(finSemaine(), 7);
       case 'conseils': return openConseils();
+      case 'histo': { const c = $('#hcode')?.value.trim(); if (c) { b.disabled = true; restaurerHistorique(c, false).then(ok => { if (!ok) b.disabled = false; }); } return; }
+      case 'histonon': S.histo = 'ignore'; save({ noSync: true }); return render();
     }
   };
   const dp = $('[data-act="pickdate"]', v);
@@ -1498,7 +1503,39 @@ async function shareFile(name, content, type) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
-function importJson(j) {
+/* Historique personnel : déposé avec le serveur de l'app, chiffré (AES-GCM, clé dérivée du code personnel
+   par PBKDF2) et remis uniquement sur présentation du code. Il ne figure pas dans le dépôt public. */
+async function lireHistorique(code) {
+  const r = await fetch('api/historique', { cache: 'no-store', headers: { 'x-sync-code': code } });
+  if (r.status === 401) throw new Error('code');
+  if (r.status === 404) throw new Error('absent');
+  if (!r.ok) throw new Error('réseau');
+  const buf = new Uint8Array(await r.arrayBuffer());
+  const salt = buf.slice(0, 16), iv = buf.slice(16, 28), ct = buf.slice(28);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct); } catch (e) { throw new Error('code'); }
+  // contenu compressé (gzip) : les micronutriments sont recalculés sur l'appareil à partir des fiches aliments
+  const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return JSON.parse(txt);
+}
+let restaurationEnCours = false;
+async function restaurerHistorique(code, silencieux) {
+  if (restaurationEnCours) return false;
+  restaurationEnCours = true;
+  try {
+    const j = await lireHistorique(code);
+    if (!j.reglages) j.reglages = {};
+    j.reglages.syncCode = code;
+    importJson(j, { auto: true, hid: j.exporte || 'v1' });
+    return true;
+  } catch (e) {
+    if (!silencieux) toast(e.message === 'code' ? 'Code personnel incorrect.' : e.message === 'absent' ? 'Aucun historique déposé pour cette app.' : 'Pas de réseau : réessayez dans un instant.', 3500);
+    return false;
+  } finally { restaurationEnCours = false; }
+}
+function importJson(j, opts = {}) {
   if (j.format !== 'carnet-ceto') return toast('Ce fichier n\'est pas une sauvegarde Carnet Céto.');
   const byKey = (arr, add, key) => { const seen = new Set(arr.map(key)); let n = 0; for (const x of add || []) { if (!seen.has(key(x))) { arr.push(x); seen.add(key(x)); n++; } } return n; };
   const nj = byKey(S.journal, j.journal, x => x.id || x.d + x.nom + x.g);
@@ -1511,10 +1548,15 @@ function importJson(j) {
   if (j.eau) S.eau = Object.assign({}, j.eau, S.eau);
   if (j.notes) S.notes = Object.assign({}, j.notes, S.notes);
   if (j.seancesPerso?.length) S.seancesPerso = j.seancesPerso;
-  if (j.reglages && (!S.onboarded || confirm('Remplacer aussi vos objectifs et réglages par ceux du fichier ?'))) Object.assign(S.reglages, j.reglages);
+  if (j.reglages) {
+    if (opts.auto) { if (!S.onboarded || !R()._t || R()._t <= 1) Object.assign(S.reglages, j.reglages); else R().syncCode = j.reglages.syncCode || R().syncCode; }
+    else if (!S.onboarded || confirm('Remplacer aussi vos objectifs et réglages par ceux du fichier ?')) Object.assign(S.reglages, j.reglages);
+  }
+  if (opts.hid) S.histo = opts.hid;
   enrichirDonnees();
   if (!S.recents.length) rebuildRecents();
   S.onboarded = true; save({ noSync: true }); closeAll(); go('accueil');
+  if (opts.auto) { toast(nj + np + ne + nk ? `Historique installé : ${nj} aliments, ${np} pesées, ${ne} séances, ${nk} relevés.` : 'Historique déjà à jour.', 4500); if (R().syncCode) syncNow(false); return; }
   if (R().syncCode) syncNow(false).then(m => toast(m, 3500));
   toast(`Import : ${nj} aliments du journal, ${np} pesées, ${ne} séances, ${nk} relevés.`, 4500);
 }
@@ -1593,19 +1635,20 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 
 function onboarding() {
   openSheet('Bienvenue', body => {
-    body.innerHTML = `<div class="just"><p><b>Carnet Céto</b> suit vos repas en glucides nets, vos macros, votre poids, vos séances et votre cétonémie. Tout reste sur cet appareil.</p>
-      <p>Pour démarrer avec votre historique (poids, journal, séances, cétonémie) et vos objectifs, importez le fichier <b>import-carnet-ceto.json</b> déposé dans le dossier Santé de votre Google Drive.</p></div>
-      <label class="btn primary block" style="text-align:center;margin:14px 0">Importer mon historique<input type="file" accept=".json,application/json" id="obimp" hidden></label>
-      <button class="btn block" id="obnew">Commencer sans historique</button>
-      <h3 style="margin:20px 0 8px">Déjà utilisée sur un autre appareil ?</h3>
-      <p class="small just">Saisissez le code de synchro affiché sur l'iPhone (Plus → Synchro Garmin) : tout l'historique est rapatrié sur cet appareil.</p>
-      <div class="row" style="gap:8px"><input class="input" id="obcode" placeholder="Code de synchro" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="btn primary" id="obsync">Récupérer</button></div>`;
+    body.innerHTML = `<div class="just"><p><b>Carnet Céto</b> suit vos repas en glucides nets, vos macros, vos vitamines et minéraux, votre poids, vos séances et votre cétonémie.</p>
+      <p>Votre historique (journal depuis septembre, pesées, séances, cétonémie) et vos objectifs sont déjà dans l'app. Saisissez votre <b>code personnel</b> une seule fois pour les afficher sur cet appareil.</p></div>
+      <div class="row" style="gap:8px;margin:12px 0"><input class="input" id="obcode" placeholder="Code personnel" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1"><button class="btn primary" id="obsync">Installer</button></div>
+      <button class="btn block ghost" id="obnew">Commencer sans historique</button>
+      <input type="file" accept=".json,application/json" id="obimp" hidden>`;
     $('#obsync').onclick = async () => {
       const c = $('#obcode').value.trim(); if (!c) return;
+      const b = $('#obsync'); b.disabled = true; b.textContent = '…';
+      if (await restaurerHistorique(c, false)) return;
+      // pas d'historique déposé : on tente la synchro entre appareils
       R().syncCode = c; save({ noSync: true });
-      const m = await syncNow(true); toast(m, 4000);
-      if (/^Synchro faite/.test(m)) { S.onboarded = true; if (!S.recents.length) rebuildRecents(); save({ noSync: true }); closeAll(); go('accueil'); }
-      else { R().syncCode = ''; save({ noSync: true }); }
+      const m = await syncNow(true);
+      if (/^Synchro faite/.test(m)) { S.onboarded = true; if (!S.recents.length) rebuildRecents(); save({ noSync: true }); closeAll(); go('accueil'); toast(m, 3500); }
+      else { R().syncCode = ''; save({ noSync: true }); b.disabled = false; b.textContent = 'Installer'; }
     };
     $('#obimp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { importJson(JSON.parse(await f.text())); } catch (err) { toast('Fichier illisible.'); } };
     $('#obnew').onclick = () => { S.onboarded = true; save(); closeAll(); openObjectifs(); };
@@ -1649,6 +1692,7 @@ async function start() {
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   registerSW();
   setTimeout(() => loadCiqual().then(() => { if (enrichirDonnees()) render(); }), 1500);
+  if (R().syncCode && !S.histo) await restaurerHistorique(R().syncCode, true);
   if (R().syncCode) syncNow(false);
 }
 document.addEventListener('visibilitychange', () => {
