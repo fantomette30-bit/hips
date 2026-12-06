@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.9';
+const VERSION = '1.3.0';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -562,6 +562,7 @@ function vPlus() {
     ['cibles', 'Cibles micronutriments', 'M3 5h12v2H3zm0 6h8v2H3zm0 6h12v2H3zm14-8l4 3-4 3z'],
     ['repas', 'Repas enregistrés', 'M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z'],
     ['garmin', 'Apple Santé et Garmin (poids, calories actives)', 'M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z'],
+    ['rappels', 'Rappels de repas (notifications)', 'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z'],
     ['donnees', 'Importer, sauvegarder, exporter', 'M12 3l5 5h-3v6h-4V8H7zm-7 14h14v4H5z'],
     ['reglages', 'Réglages', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1a7 7 0 0 0-1-2.4l1.5-1.5-1.5-1.5-1.5 1.5a7 7 0 0 0-2.4-1V3h-2v2.1a7 7 0 0 0-2.4 1L6.1 4.6 4.6 6.1l1.5 1.5a7 7 0 0 0-1 2.4H3v2h2.1a7 7 0 0 0 1 2.4l-1.5 1.5 1.5 1.5 1.5-1.5a7 7 0 0 0 2.4 1V21h2v-2.1a7 7 0 0 0 2.4-1l1.5 1.5 1.5-1.5-1.5-1.5a7 7 0 0 0 1-2.4H21z'],
     ['apropos', 'Sources et méthode', 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20z'],
@@ -1481,7 +1482,7 @@ function openCetone(k) {
 
 /* ============================================================ « Plus » */
 function openPlus(k) {
-  ({ conseils: openConseils, nutriments: () => openNutriments(finSemaine(), 7), cibles: openCibles, objectifs: openObjectifs, aliments: openMesAliments, repas: openRepasList, garmin: openGarmin, donnees: openDonnees, reglages: openReglages, apropos: openAPropos }[k] || (() => {}))();
+  ({ conseils: openConseils, nutriments: () => openNutriments(finSemaine(), 7), cibles: openCibles, objectifs: openObjectifs, aliments: openMesAliments, repas: openRepasList, garmin: openGarmin, rappels: openRappels, donnees: openDonnees, reglages: openReglages, apropos: openAPropos }[k] || (() => {}))();
 }
 
 function openObjectifs() {
@@ -1929,6 +1930,107 @@ function importCsv(txt) {
 }
 
 /* ---------------------------------------------------------- réglages et à propos */
+/* ---------------------------------------------------------- rappels de repas (notifications) */
+const RAPPEL_DEFAUT = { petitdej: 10, dejeuner: 14, diner: 21 };
+const RAPPEL_REPAS = ['petitdej', 'dejeuner', 'diner'];
+const rappelsHeures = () => Object.assign({}, RAPPEL_DEFAUT, R().rappels || {});
+const pushDispo = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const modeApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const appareilIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const nomAppareil = () => /iPhone/.test(navigator.userAgent) ? 'iPhone' : appareilIOS() ? 'iPad' : 'navigateur';
+async function rappelsApi(what, body, extra = '') {
+  const r = await fetch(`api/rappels?what=${what}&code=${encodeURIComponent(R().syncCode)}${extra}`, body === undefined
+    ? { cache: 'no-store' }
+    : { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Error('code de synchro refusé');
+  if (!r.ok || j.ok === false) throw new Error(j.erreur || 'relais indisponible (' + r.status + ')');
+  return j;
+}
+const b64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - t.length % 4) % 4)), c => c.charCodeAt(0));
+const memeCle = (buf, cle) => { if (!buf) return true; const a = new Uint8Array(buf), b = b64u(cle); return a.length === b.length && a.every((x, i) => x === b[i]); };
+let cleVapid = '';
+async function chargerCle() {
+  if (!cleVapid) cleVapid = (await rappelsApi('cle')).cle;
+  return cleVapid;
+}
+async function abonnementActuel() {
+  if (!pushDispo()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function activerRappels() {
+  // la demande d'autorisation doit partir directement du geste (exigence de Safari)
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? 'notifications refusées' : 'autorisation non accordée');
+  const reg = await navigator.serviceWorker.ready;
+  const cle = await chargerCle();
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !memeCle(sub.options?.applicationServerKey, cle)) { await sub.unsubscribe(); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(cle) });
+  await rappelsApi('abonner', { sub: sub.toJSON(), heures: rappelsHeures(), appareil: nomAppareil() });
+  R().rappelsActifs = true; save({ noSync: true });
+}
+function ouvrirRappel(meal) {
+  if (!MEALS.some(m => m.id === meal)) return;
+  closeAll(); go('journal', { date: iso() });
+  openSearch(meal, iso());
+}
+function openRappels() {
+  openSheet('Rappels de repas', body => {
+    const h = rappelsHeures();
+    const choix = v => `<option value="" ${v == null ? 'selected' : ''}>Pas de rappel</option>` + Array.from({ length: 17 }, (_, i) => i + 6)
+      .map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>entre ${x} h et ${x + 1} h</option>`).join('');
+    body.innerHTML = `<div class="card rp-etat" id="rpst"><p class="small muted" style="margin:0">Vérification…</p></div>
+      <h3 style="margin:16px 0 6px">Quand me le rappeler</h3>
+      <p class="small muted just" style="margin:0 0 10px">Le rappel n'arrive que si le repas n'est pas encore noté dans le journal du jour. Touchez la notification pour ouvrir directement la recherche d'aliments de ce repas.</p>
+      ${RAPPEL_REPAS.map(m => `<label class="field"><span>${mealName(m)}</span><select class="input" data-rh="${m}">${choix(h[m])}</select></label>`).join('')}
+      <details class="tip small just"><summary><b>Bon à savoir</b></summary>
+        <p>Les notifications sont envoyées par le relais Vercel de l'application, à l'heure de Paris. Elles fonctionnent sur iPhone et iPad avec iOS 16.4 ou plus récent, uniquement depuis l'app ouverte par son icône sur l'écran d'accueil.</p>
+        <p>Le journal doit être synchronisé (code de synchronisation saisi) pour que le relais sache quels repas sont déjà notés. L'heure du rappel est un créneau d'une heure : la planification gratuite de Vercel ne garantit pas la minute exacte.</p>
+        <p>Pour couper le son ou masquer les notifications : Réglages de l'iPhone, Notifications, Carnet Céto.</p></details>`;
+    const st = $('#rpst', body);
+    const B = (txt, attr, cls = '') => `<button class="btn small ${cls}" ${attr}>${txt}</button>`;
+    const ligne = (ic, txt, btns = '') => `<p style="margin:0" class="just">${ic ? `<b>${ic}</b> ` : ''}${txt}</p>${btns ? `<div class="row wrap" style="gap:8px;margin-top:10px">${btns}</div>` : ''}`;
+    async function etat() {
+      if (!R().syncCode) return st.innerHTML = ligne('', 'Les rappels passent par le relais de synchronisation. Saisissez d\'abord votre code dans Plus, Apple Santé et Garmin, rubrique « Code de synchronisation ».');
+      if (!pushDispo()) {
+        return st.innerHTML = appareilIOS() && !modeApp()
+          ? ligne('', 'Safari n\'autorise les notifications que pour les apps installées sur l\'écran d\'accueil. Ouvrez Carnet Céto depuis son icône (pour l\'ajouter : bouton Partager, puis « Sur l\'écran d\'accueil »). iOS 16.4 ou plus récent est nécessaire.')
+          : ligne('', 'Cet appareil ou ce navigateur ne prend pas en charge les notifications web.');
+      }
+      if (Notification.permission === 'denied') return st.innerHTML = ligne('', 'Les notifications sont bloquées pour Carnet Céto. Pour les autoriser : Réglages de l\'iPhone, Notifications, Carnet Céto, puis « Autoriser les notifications ».');
+      const sub = await abonnementActuel().catch(() => null);
+      st.innerHTML = sub && Notification.permission === 'granted'
+        ? ligne('✓', 'Rappels activés sur cet appareil.', B('Envoyer une notification d\'essai', 'data-rp="test"') + B('Désactiver ici', 'data-rp="off"', 'ghost'))
+        : ligne('', 'Les rappels ne sont pas activés sur cet appareil.', B('Activer les rappels', 'data-rp="on"', 'primary'));
+    }
+    etat();
+    if (R().syncCode && pushDispo()) chargerCle().catch(() => {});
+    st.onclick = async e => {
+      const b = e.target.closest('[data-rp]'); if (!b) return;
+      const k = b.dataset.rp; b.disabled = true;
+      try {
+        if (k === 'on') { await activerRappels(); toast('Rappels activés'); }
+        if (k === 'test') { const sub = await abonnementActuel(); await rappelsApi('test', { endpoint: sub.endpoint }); toast('Notification d\'essai envoyée : elle arrive dans quelques secondes.', 3500); }
+        if (k === 'off') { const sub = await abonnementActuel(); if (sub) { await rappelsApi('desabonner', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } R().rappelsActifs = false; save({ noSync: true }); toast('Rappels désactivés sur cet appareil'); }
+      } catch (err) { toast('Impossible : ' + err.message, 4000); }
+      b.disabled = false; etat();
+    };
+    const envoyerHeures = debounce(async () => {
+      if (!R().syncCode) return;
+      const sub = await abonnementActuel().catch(() => null);
+      if (!sub) return toast('Heures enregistrées');
+      try { await rappelsApi('reglages', { heures: rappelsHeures() }); toast('Heures des rappels mises à jour'); }
+      catch (err) { toast('Enregistré sur l\'appareil ; relais injoignable (' + err.message + ')', 4000); }
+    }, 600);
+    $$('[data-rh]', body).forEach(sel => sel.onchange = () => {
+      R().rappels = { ...rappelsHeures(), [sel.dataset.rh]: sel.value === '' ? null : Number(sel.value) };
+      R()._t = Date.now(); save(); envoyerHeures();
+    });
+  });
+}
+
 function openReglages() {
   openSheet('Réglages', body => {
     const r = R();
@@ -2011,6 +2113,7 @@ function registerSW() {
       document.body.appendChild(div);
     }
     if (e.data?.type === 'up-to-date' && e.data.manual) toast('Vous avez la dernière version.');
+    if (e.data?.type === 'rappel') { try { ouvrirRappel(new URL(e.data.url).searchParams.get('rappel')); } catch (err) { /* lien inattendu */ } }
   });
 }
 function checkUpdate(manual) {
@@ -2028,6 +2131,8 @@ async function start() {
   if (!S.recents.length && S.journal.length) { rebuildRecents(); save({ noSync: true }); }
   go(ecranOuverture(), { date: iso() });
   if (!S.onboarded && !S.journal.length) onboarding();
+  const rappel = new URLSearchParams(location.search).get('rappel');
+  if (rappel) { history.replaceState(null, '', location.pathname); if (S.onboarded) ouvrirRappel(rappel); }
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   registerSW();
   setTimeout(() => loadCiqual().then(() => { if (enrichirDonnees()) render(); }), 1500);

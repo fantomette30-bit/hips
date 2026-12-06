@@ -62,3 +62,24 @@ self.addEventListener('message', e => {
     reply({ type: 'up-to-date', manual: !!e.data.manual, version: cur.version });
   })());
 });
+
+/* Rappels de repas : notification envoyée par le relais (api/rappels). */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Carnet Céto', {
+    body: d.body || 'Pensez à noter votre repas.', tag: d.tag || 'rappel', icon: 'icon-192.png', badge: 'icon-192.png',
+    data: { url: new URL(d.url || './', self.registration.scope).href },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = e.notification.data?.url || self.registration.scope;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of wins) {
+      if ('focus' in c) { await c.focus(); c.postMessage({ type: 'rappel', url }); return; }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(url);
+  })());
+});

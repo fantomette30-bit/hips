@@ -382,3 +382,7 @@ details.small summary { padding: 10px 0; }
 .swipe.moving.r .swipe-dup, .swipe.open.r .swipe-dup { visibility: visible; }
 .swipe-dup { background: #4F7A64; }
 .swipe-del { background: #A4473A; }
+
+/* 1.3.0 : rappels de repas */
+.rp-etat { padding: 14px 16px; }
+.rp-etat .btn { flex: 1 1 auto; }
