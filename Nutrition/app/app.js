@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -84,6 +84,7 @@ const NUTRIENTS = [
   ['kcal', 'Énergie', 'kcal'], ['p', 'Protéines', 'g'], ['f', 'Lipides', 'g'], ['c', 'Glucides (étiquette)', 'g'],
   ['fib', 'Fibres', 'g'], ['sug', 'Sucres', 'g'], ['pol', 'Polyols', 'g'],
   ['na', 'Sodium', 'mg'], ['k', 'Potassium', 'mg'], ['mg', 'Magnésium', 'mg'], ['se', 'Sélénium', 'µg'], ['ret', 'Rétinol', 'µg'],
+  ...MICROS.filter(m => !['na', 'k', 'mg', 'se', 'ret', 'fib'].includes(m.k)).map(m => [m.k, m.l, m.u]),
 ];
 
 /* ============================================================ état */
@@ -146,7 +147,7 @@ function loadCiqual() {
     const c = j.cols;
     DB.ciqual = j.aliments.map(a => {
       const n = {};
-      for (const k of ['kcal', 'p', 'c', 'f', 'fib', 'sug', 'pol', 'na', 'k', 'mg', 'se', 'ret']) { const v = a[c.indexOf(k)]; if (v != null) n[k] = v; }
+      for (let i = 3; i < c.length; i++) { const v = a[i]; if (v != null) n[c[i]] = v; }
       return { src: 'ciqual', id: 'c-' + a[0], code: a[0], nom: a[1], groupe: j.groupes[a[2]], n, u: [], fibInclus: false, _k: norm(a[1]) };
     });
     return DB.ciqual;
@@ -181,10 +182,11 @@ function ketoBadge(n100, fibInclus) {
 /* ============================================================ calculs */
 function entriesOf(d) { return S.journal.filter(e => e.d === d); }
 function sumEntries(list) {
-  const t = { kcal: 0, p: 0, f: 0, c: 0, net: 0, fib: 0, sug: 0, pol: 0, na: 0, k: 0, mg: 0, se: 0, ret: 0, ctot: 0 };
+  const t = { net: 0, ctot: 0 };
+  for (const k of NUT_KEYS) t[k] = 0;
   for (const e of list) {
     const n = e.n || {};
-    for (const k of ['kcal', 'p', 'f', 'c', 'fib', 'sug', 'pol', 'na', 'k', 'mg', 'se', 'ret']) t[k] += n[k] || 0;
+    for (const k of NUT_KEYS) t[k] += n[k] || 0;
     t.net += netC(n, e.fibInclus); t.ctot += totalC(n, e.fibInclus);
   }
   return t;
@@ -247,6 +249,7 @@ function render() {
   const fn = { accueil: vAccueil, journal: vJournal, progres: vProgres, plus: vPlus }[current.view] || vAccueil;
   v.innerHTML = fn();
   bindView(v);
+  if (current.view === 'accueil') fillEnc();
 }
 function rerender() { if (!$('#sheet').hidden && sheetStack.length) renderSheet(); render(); }
 
@@ -266,9 +269,11 @@ function vAccueil() {
   <div class="vhead"><h1>Aujourd'hui</h1><button class="btn small ghost" data-go="journal">Journal</button></div>
   <div class="week">${week.map(w => `<div class="d ${days.has(w) ? 'done' : ''} ${w === d ? 'today' : ''}">${'LMMJVSD'[(parseIso(w).getDay() + 6) % 7]}<i>${days.has(w) ? '✓' : ''}</i></div>`).join('')}
     <div class="streak">${streak()}<small>jour${streak() > 1 ? 's' : ''} de suite</small></div></div>
+  ${coachCard()}
   <div class="grid-2"><div class="col">
   ${cardCalories(t, G, reste)}
   ${cardMacros(t, G)}
+  ${microCard()}
   ${ea != null && t.kcal > 0 && ea < R().dispoMin ? `<div class="note warn just"><b>Disponibilité énergétique : ${f0(ea)} kcal/kg de masse maigre</b> (apport − sport, rapporté à ${f1(mm)} kg). Elle reste sous votre seuil de ${R().dispoMin} pour l'instant ; en fin de journée, une valeur durablement basse expose au déficit énergétique relatif dans le sport (RED-S).</div>` : ''}
   </div><div class="col">
   <div class="card"><h3>Poids <button class="link" data-act="pesee">+ Pesée</button></h3>
@@ -524,6 +529,9 @@ function vPlus() {
   const items = [
     ['objectifs', 'Objectifs : poids, calories, macros', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
     ['aliments', 'Mes aliments', 'M5 3h14v4H5zm0 6h14v12H5zm3 3v2h8v-2z'],
+    ['conseils', 'Conseils cétogènes et analyse de la semaine', 'M9 21h6v-2H9zm3-20a7 7 0 0 0-4 12.7V17h8v-3.3A7 7 0 0 0 12 1z'],
+    ['nutriments', 'Nutriments : vitamines et minéraux', 'M4 20h4V10H4zm6 0h4V4h-4zm6 0h4v-7h-4z'],
+    ['cibles', 'Cibles micronutriments', 'M3 5h12v2H3zm0 6h8v2H3zm0 6h12v2H3zm14-8l4 3-4 3z'],
     ['repas', 'Repas enregistrés', 'M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z'],
     ['garmin', 'Synchro Garmin (poids et calories actives)', 'M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z'],
     ['donnees', 'Importer, sauvegarder, exporter', 'M12 3l5 5h-3v6h-4V8H7zm-7 14h14v4H5z'],
@@ -552,6 +560,7 @@ function bindView(v) {
     if (ds.ptab) { current.progres = ds.ptab; if (ds.ptab === 'calories') current.range = 14; else if (ds.ptab === 'poids') current.range = 90; return render(); }
     if (ds.range) { current.range = +ds.range; return render(); }
     if (ds.plus) return openPlus(ds.plus);
+    if (ds.mk7) return openMicro(ds.mk7, finSemaine(), 7);
     if (ds.goPlus) return openPlus(ds.goPlus);
     switch (ds.act) {
       case 'pesee': return openPesee();
@@ -562,6 +571,8 @@ function bindView(v) {
       case 'copyday': return openCopyDay(current.date);
       case 'finjour': return openFinJour(current.date);
       case 'nutriments': return openNutriments(current.date);
+      case 'nutriments7': return openNutriments(finSemaine(), 7);
+      case 'conseils': return openConseils();
     }
   };
   const dp = $('[data-act="pickdate"]', v);
@@ -747,6 +758,10 @@ function offToFood(p) {
   set('kcal', kcal); set('p', g('proteins')); set('c', g('carbohydrates')); set('f', g('fat'));
   set('fib', g('fiber')); set('sug', g('sugars')); set('pol', g('polyols'));
   set('na', g('sodium'), 1000); set('k', g('potassium'), 1000); set('mg', g('magnesium'), 1000); set('se', g('selenium'), 1e6);
+  // Open Food Facts exprime les micronutriments en g pour 100 g
+  for (const [k, off, f] of [['ca', 'calcium', 1000], ['fe', 'iron', 1000], ['zn', 'zinc', 1000], ['cu', 'copper', 1000], ['i', 'iodine', 1e6],
+    ['va', 'vitamin-a', 1e6], ['vd', 'vitamin-d', 1e6], ['ve', 'vitamin-e', 1000], ['vc', 'vitamin-c', 1000], ['b1', 'vitamin-b1', 1000],
+    ['b2', 'vitamin-b2', 1000], ['b6', 'vitamin-b6', 1000], ['b9', 'vitamin-b9', 1e6], ['b12', 'vitamin-b12', 1e6]]) set(k, g(off), f);
   if (p.serving_quantity && +p.serving_quantity > 0) food.u.push({ l: p.serving_size ? 'portion (' + p.serving_size + ')' : 'portion', g: +p.serving_quantity });
   const qm = String(p.quantity || '').match(/([\d.,]+)\s*(g|ml)\b/i);
   if (qm) food.u.push({ l: 'paquet entier (' + p.quantity + ')', g: num(qm[1]) });
@@ -778,11 +793,13 @@ async function usdaSearch(q) {
   if (r.status === 403) throw new Error('clé API refusée');
   if (!r.ok) throw new Error('service indisponible (' + r.status + ')');
   const j = await r.json();
-  const NUM = { '208': 'kcal', '957': 'kcal2', '958': 'kcal3', '203': 'p', '204': 'f', '205': 'c', '291': 'fib', '269': 'sug', '307': 'na', '306': 'k', '304': 'mg', '317': 'se', '319': 'ret' };
+  const NUM = { '208': 'kcal', '957': 'kcal2', '958': 'kcal3', '203': 'p', '204': 'f', '205': 'c', '291': 'fib', '269': 'sug', '307': 'na', '306': 'k', '304': 'mg', '317': 'se', '319': 'ret',
+    '301': 'ca', '303': 'fe', '309': 'zn', '312': 'cu', '320': 'va', '328': 'vd', '323': 've', '401': 'vc', '404': 'b1', '405': 'b2', '415': 'b6', '435': 'b9', '418': 'b12', '629': 'epa', '621': 'dha' };
   return (j.foods || []).map(f => {
     const n = {};
     for (const x of f.foodNutrients || []) { const k = NUM[x.nutrientNumber]; if (k && x.value != null) n[k] = x.value; }
     if (n.kcal == null) n.kcal = n.kcal3 ?? n.kcal2; delete n.kcal2; delete n.kcal3;
+    if (n.epa != null || n.dha != null) n.o3 = Math.round(((n.epa || 0) + (n.dha || 0)) * 1000); delete n.epa; delete n.dha;
     return { src: 'usda', id: 'usda-' + f.fdcId, nom: f.description, marque: f.dataType, n, u: [], fibInclus: true };
   }).filter(f => f.n.kcal != null);
 }
@@ -958,6 +975,8 @@ function nutTable(n, fibInclus) {
     ['Magnésium', n.mg != null ? f0(n.mg) + ' mg' : '—', ''],
     ['Sélénium', n.se != null ? f1(n.se) + ' µg' : '—', ''],
     ['Rétinol', n.ret != null ? f0(n.ret) + ' µg' : '—', ''],
+    ['Vitamines et minéraux', '', 'hl'],
+    ...MICROS.filter(m => !['na', 'k', 'mg', 'se', 'ret', 'fib'].includes(m.k)).map(m => [m.l, n[m.k] != null ? fmtN(n[m.k], m.u) + ' ' + m.u : '—', '']),
   ];
   return `<table class="nut">${rows.map(([a, b, c]) => `<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
 }
@@ -1101,23 +1120,6 @@ function openFinJour(date) {
       <p class="small muted just">Projection : dépense estimée (${f0(p.maintenance)} kcal hors sport + séances retenues) − apport, sur 35 jours, à 7 700 kcal par kg. Une approximation : l'eau et le glycogène font varier la balance d'un jour à l'autre.</p>`;
   });
 }
-function openNutriments(date) {
-  const t = sumEntries(entriesOf(date)), G = dayGoal(date), r = R();
-  const rows = [
-    ['Énergie', t.kcal, G.kcal, 'kcal', 'max'], ['Glucides nets', t.net, G.g.c, 'g', 'max'], ['Glucides totaux', t.ctot, null, 'g'],
-    ['Fibres', t.fib, null, 'g'], ['Sucres', t.sug, null, 'g'], ['Lipides', t.f, G.g.f, 'g'], ['Protéines', t.p, G.g.p, 'g', 'min'],
-    ['Sodium', t.na, r.micro.na, 'mg', 'min'], ['Potassium', t.k, r.micro.k, 'mg', 'min'], ['Magnésium', t.mg, r.micro.mg, 'mg', 'min'],
-    ['Sélénium', t.se, r.seleniumMax, 'µg', 'max'], ['Rétinol', t.ret, 3000, 'µg', 'max'],
-  ];
-  openSheet('Nutriments — ' + dayLabel(date).toLowerCase(), body => {
-    body.innerHTML = `<table class="nut"><tr class="hl"><td>Nutriment</td><td>Total / repère</td></tr>${rows.map(([l, v, g, u, kind]) => {
-      const bad = g && ((kind === 'max' && v > g) || (kind === 'min' && v < g * 0.8));
-      return `<tr><td>${l}</td><td class="${bad ? 'over-txt' : ''}">${u === 'g' ? f1(v) : f0(v)} ${g ? '/ ' + f0(g) : ''} ${u}</td></tr>`;
-    }).join('')}</table>
-    <p class="small muted just">Repères : sélénium ≤ ${r.seleniumMax} µg/j et rétinol ≤ 3 000 µg/j (limites supérieures de sécurité de l'EFSA) ; potassium 3 500 mg/j et sodium 2 000 mg/j (EFSA) ; magnésium 300 mg/j (Anses, femmes). En cétogène, les besoins en sodium et potassium sont souvent plus élevés, surtout avec l'endurance : ajustez ces repères dans Objectifs. Les valeurs manquantes d'une fiche comptent pour zéro.</p>`;
-  });
-}
-
 /* ---------------------------------------------------------- exercice */
 function openExercice(ex, date = iso()) {
   const presets = [...(S.seancesPerso.length ? S.seancesPerso : SEANCES_DEFAUT).filter(s => s.kcal > 0)];
@@ -1216,7 +1218,7 @@ function openCetone(k) {
 
 /* ============================================================ « Plus » */
 function openPlus(k) {
-  ({ objectifs: openObjectifs, aliments: openMesAliments, repas: openRepasList, garmin: openGarmin, donnees: openDonnees, reglages: openReglages, apropos: openAPropos }[k] || (() => {}))();
+  ({ conseils: openConseils, nutriments: () => openNutriments(finSemaine(), 7), cibles: openCibles, objectifs: openObjectifs, aliments: openMesAliments, repas: openRepasList, garmin: openGarmin, donnees: openDonnees, reglages: openReglages, apropos: openAPropos }[k] || (() => {}))();
 }
 
 function openObjectifs() {
@@ -1242,7 +1244,7 @@ function openObjectifs() {
       <div class="seg" style="margin-bottom:12px"><button class="${r.macroMode === 'pct' ? 'on' : ''}" data-mm="pct">En %</button><button class="${r.macroMode === 'g' ? 'on' : ''}" data-mm="g">En grammes</button></div>
       <div id="omac"></div>
       <div class="grid-f">${inp('ogm', 'Plafond glucides nets (g/j)', r.glucidesMax)}${inp('oeau', 'Eau (ml/j)', r.eauObjectif)}</div>
-      <h3 style="margin:6px 0 10px">Repères micronutriments</h3>
+      <h3 style="margin:6px 0 10px">Repères électrolytes <button class="link" type="button" data-plus2="cibles">toutes les cibles →</button></h3>
       <div class="grid-f3">${inp('ona', 'Sodium (mg)', r.micro.na)}${inp('ok', 'Potassium (mg)', r.micro.k)}${inp('omg', 'Magnésium (mg)', r.micro.mg)}</div>
       <button class="btn primary block" id="osave2">Enregistrer</button>`;
     const tmp = { rythme: r.rythme, macroMode: r.macroMode };
@@ -1284,6 +1286,7 @@ function openObjectifs() {
       const ry = e.target.closest('[data-ry]'); if (ry) { tmp.rythme = +ry.dataset.ry; $$('[data-ry]', body).forEach(b => b.classList.toggle('on', b === ry)); return drawPlan(); }
       const mm = e.target.closest('[data-mm]'); if (mm) { tmp.macroMode = mm.dataset.mm; $$('[data-mm]', body).forEach(b => b.classList.toggle('on', b === mm)); drawMac(); return drawPlan(); }
       if (e.target.id === 'osave2') doSave();
+      if (e.target.closest('[data-plus2]')) openCibles();
     };
     const doSave = () => {
       const o = read();

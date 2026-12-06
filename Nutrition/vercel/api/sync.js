@@ -102,6 +102,31 @@ function mergeGarmin(doc, add) {
   };
 }
 
+/* Message du jour (même liste et même rotation que l'application) et tendance du poids, ajoutés à la
+   réponse du raccourci pour qu'ils s'affichent dans sa notification. */
+const fr = (v) => v.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function tendance(poids) {
+  if (!poids || poids.length < 3) return '';
+  let t = null; const tr = [];
+  for (const x of poids) { t = t == null ? x.kg : t + 0.1 * (x.kg - t); tr.push({ d: x.d, t }); }
+  const last = tr[tr.length - 1];
+  const ref = new Date(last.d + 'T12:00:00Z'); ref.setUTCDate(ref.getUTCDate() - 7);
+  const avant = tr.filter((x) => x.d <= ref.toISOString().slice(0, 10)).pop();
+  if (!avant) return `Tendance : ${fr(last.t)} kg.`;
+  const diff = last.t - avant.t;
+  return `Tendance : ${fr(last.t)} kg (${diff <= 0 ? '−' : '+'}${fr(Math.abs(diff))} kg en 7 jours).`;
+}
+async function encouragement(url) {
+  try {
+    const r = await fetch(new URL('/data/encouragements.json', url));
+    if (!r.ok) return '';
+    const l = await r.json();
+    const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+    const [y, m, j] = d.split('-').map(Number);
+    return l.length ? l[Math.floor(Date.UTC(y, m - 1, j) / 864e5) % l.length] : '';
+  } catch { return ''; }
+}
+
 async function handle(request) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code') || request.headers.get('x-sync-code');
@@ -119,7 +144,11 @@ async function handle(request) {
     if (!n) return json({ ok: false, erreur: 'Aucune donnée reconnue', recu: body.slice(0, 300) }, 400);
     const doc = mergeGarmin(await readDoc('garmin'), add);
     await writeDoc('garmin', doc);
-    const msg = `Reçu : ${add.poids.length} pesée(s), ${add.seances.length} séance(s), ${Object.keys(add.jours).length} journée(s).`;
+    let msg = `Reçu : ${add.poids.length} pesée(s), ${add.seances.length} séance(s), ${Object.keys(add.jours).length} journée(s).`;
+    const tend = tendance(doc.poids);
+    if (tend) msg += `\n${tend}`;
+    const enc = await encouragement(url);
+    if (enc) msg += `\n${enc}`;
     return new Response(msg, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   }
 

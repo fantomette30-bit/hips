@@ -49,6 +49,21 @@ def r(x, nd=2):
     return None if x is None else round(x, nd)
 
 
+def sig(x, n=3):
+    """Arrondi à n chiffres significatifs (fichier plus léger, précision inchangée pour l'usage)."""
+    if x is None or x == 0:
+        return x
+    from math import log10, floor
+    return round(x, max(0, n - 1 - floor(log10(abs(x)))))
+
+
+MACRO_COLS = ['kcal', 'p', 'c', 'f', 'fib', 'sug', 'pol', 'na', 'k', 'mg', 'se', 'ret']
+MICRO_COLS = ['ca', 'fe', 'zn', 'cu', 'i', 'va', 'vd', 've', 'vc', 'b1', 'b2', 'b6', 'b9', 'b12', 'o3']
+# nutriments complétés depuis Ciqual pour les aliments personnels (les valeurs de votre table priment)
+FILL = ['fib', 'sug', 'pol', 'na', 'k', 'mg', 'se', 'ret'] + MICRO_COLS
+MAP_PATH = __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'ciqual-map.json')
+
+
 # ---------------------------------------------------------------- Ciqual
 def build_ciqual(path):
     wb = openpyxl.load_workbook(path, read_only=True)
@@ -75,6 +90,11 @@ def build_ciqual(path):
         'mg': col('Magnésium'),
         'se': col('Sélénium'),
         'ret': col('Rétinol'),
+        'ca': col('Calcium'), 'fe': col('Fer'), 'zn': col('Zinc'), 'cu': col('Cuivre'), 'i': col('Iode'),
+        'va': col('Activité vitaminique A'), 'vd': col('Vitamine D ('), 've': col('Alpha-tocophérol'),
+        'vc': col('Vitamine C'), 'b1': col('Vitamine B1'), 'b2': col('Vitamine B2'), 'b6': col('Vitamine B6'),
+        'b9': col('Vitamine B9 ou Folates totaux, équivalents'), 'b9t': col('Vitamine B9 ou Folates totaux ('),
+        'b12': col('Vitamine B12'), 'epa': col('AG 20:5'), 'dha': col('AG 22:6'),
     }
     groups, gidx, out = [], {}, []
     for row in rows:
@@ -86,12 +106,19 @@ def build_ciqual(path):
             gidx[grp] = len(groups)
             groups.append(grp)
         vals = [r(num(row[C[k]])) for k in ('kcal', 'p', 'c', 'f', 'fib', 'sug', 'pol', 'na', 'k', 'mg', 'se', 'ret')]
-        out.append([int(code), str(name).strip(), gidx[grp]] + vals)
+        b9 = num(row[C['b9']])
+        if b9 is None:
+            b9 = num(row[C['b9t']])
+        epa, dha = num(row[C['epa']]), num(row[C['dha']])
+        o3 = None if epa is None and dha is None else ((epa or 0) + (dha or 0)) * 1000   # g -> mg
+        micro = [num(row[C[k]]) for k in ('ca', 'fe', 'zn', 'cu', 'i', 'va', 'vd', 've', 'vc', 'b1', 'b2', 'b6')]
+        micro += [b9, num(row[C['b12']]), o3]
+        out.append([int(code), str(name).strip(), gidx[grp]] + vals + [sig(x) for x in micro])
     out.sort(key=lambda x: x[1].lower())
     return {
         'source': 'Table de composition nutritionnelle des aliments Ciqual 2025, Anses, '
                   'doi:10.57745/RDMHWY, Licence Ouverte Etalab',
-        'cols': ['code', 'nom', 'groupe', 'kcal', 'p', 'c', 'f', 'fib', 'sug', 'pol', 'na', 'k', 'mg', 'se', 'ret'],
+        'cols': ['code', 'nom', 'groupe'] + MACRO_COLS + MICRO_COLS,
         'groupes': groups,
         'aliments': out,
     }
@@ -107,6 +134,48 @@ def slug(s):
         for ch in a:
             s = s.replace(ch, b)
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:60]
+
+
+MAP = {k: v for k, v in __import__('json').load(open(MAP_PATH, encoding='utf-8')).items() if not k.startswith('_')}
+
+
+def completer(spec, by_code, cols, kcal):
+    """Valeurs pour 100 g tirées de Ciqual selon la correspondance (code, mélange, 0, ou {code, kcal})."""
+    if spec is None:
+        return None
+    if spec == 0:
+        return {k: 0.0 for k in FILL if k not in ('fib', 'sug', 'pol')}
+    scale = 1.0
+    if isinstance(spec, dict):
+        a = by_code.get(spec['code'])
+        if a and spec.get('kcal') and kcal and a[cols.index('kcal')]:
+            scale = kcal / a[cols.index('kcal')]
+        spec = spec['code']
+    parts = spec if isinstance(spec, list) else [[spec, 1.0]]
+    if any(code not in by_code for code, _ in parts):
+        return None           # code d'une ancienne table Ciqual absent de la version 2025
+    out = {}
+    for k in FILL:
+        tot = 0.0
+        for code, w in parts:
+            a = by_code.get(code)
+            v = a[cols.index(k)] if a else None
+            if v is None:
+                tot = None
+                break
+            tot += v * w
+        out[k] = None if tot is None else sig(tot * scale)
+    return out
+
+
+def decrire(spec, by_code):
+    if spec == 0:
+        return 'corps gras pur (négligeables)'
+    if isinstance(spec, dict):
+        return f"Ciqual 2025 {spec['code']} ({by_code[spec['code']][1]}), ramené au poids brut"
+    if isinstance(spec, list):
+        return 'mélange Ciqual 2025 : ' + ' + '.join(f"{int(w * 100)} % {c} ({by_code[c][1]})" for c, w in spec)
+    return f'Ciqual 2025 {spec} ({by_code[spec][1]})'
 
 
 def build_perso(path, ciqual):
@@ -129,20 +198,25 @@ def build_perso(path, ciqual):
             'se': r(num(row[7])), 'ret': r(num(row[8])), 'k': r(num(row[9])),
         }
         src = 'Votre table (étiquette, Ciqual ou USDA)'
-        m = re.search(r'code (\d{4,5})', name)
-        if m and int(m.group(1)) in by_code:
-            cq = by_code[int(m.group(1))]
-            for k in ('fib', 'sug', 'pol', 'na', 'mg'):
-                v = cq[cols.index(k)]
-                if v is not None:
-                    n[k] = v
-            src += f' — fibres et minéraux complétés par Ciqual 2025 ({m.group(1)})'
         usda = 'USDA' in name
+        fid = 'p-' + slug(name)
+        spec = MAP.get(fid)
+        m = re.search(r'code (\d{4,5})', name)
+        if spec is None and m:
+            spec = int(m.group(1))
+        fill = completer(spec, by_code, cols, n.get('kcal'))
+        if fill is not None:
+            for k, v in fill.items():
+                if usda and k in ('fib', 'sug', 'pol'):
+                    continue          # glucides USDA : fibres déjà comprises, ne pas modifier les glucides nets
+                if n.get(k) is None and v is not None:
+                    n[k] = v
+            src += ' — micronutriments : ' + decrire(spec, by_code)
         units = []
         if unit_label and unit_g and str(unit_label).strip().lower() != 'portion (pesée)':
             units.append({'l': str(unit_label).strip(), 'g': float(unit_g)})
         foods.append({
-            'id': 'p-' + slug(name),
+            'id': fid,
             'nom': name,
             'cat': cat,
             'n': {k: v for k, v in n.items() if v is not None},
@@ -175,9 +249,9 @@ def build_import(path, foods, ceto_path=None):
         n = {'kcal': r(num(row[7]), 1), 'p': r(num(row[8])), 'f': r(num(row[9])), 'c': r(num(row[10])),
              'se': r(num(row[11])), 'ret': r(num(row[12])), 'k': r(num(row[13]))}
         if food and g:
-            for k in ('fib', 'pol', 'na', 'mg', 'sug'):
-                if k in food['n']:
-                    n[k] = round(food['n'][k] * g / 100, 2)
+            for k in FILL:
+                if n.get(k) is None and k in food['n']:
+                    n[k] = sig(food['n'][k] * g / 100, 4)
         qty = row[4]
         unit = 'g' if (row[5] or '').strip() else None
         journal.append({

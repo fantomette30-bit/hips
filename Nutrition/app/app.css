@@ -245,3 +245,40 @@ p.just, .just { text-align: justify; hyphens: auto; }
   body { background: #fff; color: #000; }
   .card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
 }
+
+/* ---------- micronutriments, conseils (v1.1) */
+.mgh { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+.mrow { display: grid; grid-template-columns: minmax(0, 1.25fr) auto 3.2rem; grid-template-areas: "l v p" "b b b"; align-items: center; gap: 3px 10px;
+  width: 100%; background: none; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding: 8px 2px; text-align: left; color: var(--txt); font: inherit; }
+.mrow:not(.static) { cursor: pointer; }
+.mrow .ml { grid-area: l; font-weight: 600; font-size: .92rem; min-width: 0; }
+.mrow .mv { grid-area: v; font-variant-numeric: tabular-nums; font-size: .88rem; text-align: right; white-space: nowrap; }
+.mrow .mv small { color: var(--muted); }
+.mrow .mp { grid-area: p; text-align: right; font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.mrow .bar { grid-area: b; height: 7px; }
+.mrow .badge { font-size: .66rem; font-weight: 600; background: var(--card2); color: var(--muted); padding: 1px 6px; vertical-align: 1px; }
+.mrow.alertrow { grid-template-columns: 1fr auto 1rem; grid-template-areas: "l p x"; border-bottom: 0; padding: 6px 2px; }
+.scores { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 10px 0 4px; }
+.scores .score { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.scores .sr { position: relative; width: 100%; max-width: 60px; aspect-ratio: 1; }
+.scores svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.scores circle { fill: none; stroke-width: 3.4; }
+.scores .trk { stroke: var(--card2); }
+.scores .val { stroke-linecap: round; }
+.scores .sr b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.scores .score > span { font-size: .7rem; color: var(--muted); font-weight: 600; line-height: 1.2; margin-top: 3px; }
+.scores.sm .sr { max-width: 46px; }
+.scores.sm .sr b { font-size: .76rem; }
+@media (max-width: 420px) { .scores { grid-template-columns: repeat(3, 1fr); row-gap: 10px; } }
+.mhero b { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.mhero span { color: var(--muted); }
+.mchart { width: 100%; height: auto; display: block; margin-top: 4px; }
+.coach .enc { font-size: 1.02rem; line-height: 1.5; margin: 2px 0 0; }
+.coach .note { margin: 10px 0 0; }
+.just { text-align: justify; hyphens: auto; }
+details.tip { border-bottom: 1px solid var(--line); padding: 10px 2px; }
+details.tip summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+details.tip summary::after { content: '+'; color: var(--muted); font-weight: 700; }
+details.tip[open] summary::after { content: '−'; }
+details.tip p { margin: 8px 0 0; }
+.note a { color: inherit; }
