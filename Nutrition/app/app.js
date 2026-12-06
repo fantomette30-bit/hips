@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -238,7 +238,9 @@ function streak() {
 
 /* ============================================================ navigation */
 let current = { view: 'accueil', date: iso(), progres: 'poids', range: 90 };
-function go(view, extra = {}) {
+const viewHistory = [];
+function go(view, extra = {}, retour = false) {
+  if (!retour && view !== current.view) { viewHistory.push({ ...current }); if (viewHistory.length > 30) viewHistory.shift(); }
   Object.assign(current, { view }, extra);
   $$('.tab[data-view]').forEach(t => t.classList.toggle('active', t.dataset.view === view));
   render();
@@ -613,6 +615,37 @@ function closeAll() {
   $('#sheet').hidden = true; document.body.style.overflow = ''; stopScan();
 }
 $$('#sheet [data-close]').forEach(b => b.addEventListener('click', closeSheet));
+
+/* Retour : ferme la fenêtre ouverte, sinon revient à l'écran précédent. */
+function goBack() {
+  if (!$('#sheet').hidden && sheetStack.length) { closeSheet(); return true; }
+  const prev = viewHistory.pop();
+  if (prev) { const { view, ...extra } = prev; go(view, extra, true); return true; }
+  if (current.view !== 'accueil') { go('accueil', {}, true); return true; }
+  return false;
+}
+/* Geste iPhone : glisser depuis le bord gauche de l'écran vers la droite. */
+(() => {
+  let x0 = null, y0 = 0, t0 = 0;
+  const hint = document.createElement('div'); hint.className = 'backhint'; hint.textContent = '‹'; document.body.appendChild(hint);
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    if (e.touches.length === 1 && t.clientX <= 30) { x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); } else x0 = null;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (x0 == null) return;
+    const t = e.touches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
+    if (dy > 70) { x0 = null; hint.classList.remove('on'); return; }
+    hint.style.setProperty('--dx', Math.min(dx, 90) + 'px'); hint.classList.toggle('on', dx > 20); hint.classList.toggle('ok', dx > 70);
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
+    hint.classList.remove('on', 'ok'); x0 = null;
+    if (dx > 70 && dy < 70 && Date.now() - t0 < 1200) goBack();
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { x0 = null; hint.classList.remove('on', 'ok'); }, { passive: true });
+})();
 /* Clavier iOS : la feuille suit la zone réellement visible, pour que « Fermer » reste toujours accessible. */
 if (window.visualViewport) {
   const vv = window.visualViewport, sh = document.getElementById('sheet');
