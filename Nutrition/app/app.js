@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.3';
+const VERSION = '1.2.4';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 

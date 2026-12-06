@@ -156,8 +156,8 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 .field > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
 .input, select.input, textarea.input { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 11px 12px; font-size: 16px; }
 .input:focus { outline: 2px solid var(--ardoise); outline-offset: 0; }
-.grid-f { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-.grid-f3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 10px; }
+.grid-f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
+.grid-f3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
 .seg { display: inline-flex; background: var(--card2); border-radius: 12px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 9px; font-weight: 700; color: var(--muted); }
 .seg button.on { background: var(--card); color: var(--txt); box-shadow: var(--shadow); }
@@ -177,7 +177,7 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 .sheet-head { flex: none; display: grid; grid-template-columns: 80px 1fr 80px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .sheet-head h2 { font-size: 1.05rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet-head-right { text-align: right; }
-.sheet-body { flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
+.sheet-body { overflow-x: hidden; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
 @keyframes up { from { transform: translateY(40px); opacity: .4; } }
 @keyframes fade { from { opacity: 0; } }
 @media (min-width: 900px) { @keyframes up { from { opacity: 0; } } }
@@ -291,3 +291,8 @@ details.tip p { margin: 8px 0 0; }
   transform: translateX(calc(var(--dx, 0px) - 44px)); transition: opacity .12s; }
 .backhint.on { opacity: .85; }
 .backhint.ok { background: var(--accent); color: var(--accent-txt); opacity: 1; }
+
+/* champs date iOS : même hauteur et même largeur que les autres champs */
+.input { min-width: 0; }
+input[type="date"].input, input[type="time"].input { -webkit-appearance: none; appearance: none; display: block; min-height: 46px; text-align: left; }
+input[type="date"].input::-webkit-date-and-time-value { text-align: left; }
