@@ -1365,6 +1365,7 @@ function openGarmin() {
 async function api(what, opts = {}) {
   const r = await fetch(`${API}?what=${what}&code=${encodeURIComponent(R().syncCode)}`, { cache: 'no-store', ...opts });
   if (r.status === 401) throw new Error('code de synchro refusé');
+  if (r.status === 503) throw new Error('le stockage de synchro n\'est pas encore activé sur Vercel');
   if (!r.ok) throw new Error('relais indisponible (' + r.status + ')');
   return r.json();
 }
