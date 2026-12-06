@@ -282,3 +282,4 @@ details.tip summary::after { content: '+'; color: var(--muted); font-weight: 700
 details.tip[open] summary::after { content: '−'; }
 details.tip p { margin: 8px 0 0; }
 .note a { color: inherit; }
+.majbar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--safe-t) + 10px); z-index: 70; width: min(92vw, 520px); box-shadow: 0 8px 24px rgba(0,0,0,.2); }

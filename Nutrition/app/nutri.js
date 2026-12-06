@@ -351,3 +351,35 @@ function openCibles() {
     $('#csave').onclick = saveC; $('#csave2').onclick = saveC;
   });
 }
+
+/* ---------------------------------------------------------- mise à niveau des données existantes
+ * Les aliments notés avant la version 1.1 (ou importés depuis l'ancien fichier) n'ont que les macros
+ * et quelques minéraux. On complète les nutriments manquants à partir de la fiche de l'aliment
+ * (table personnelle, Mes aliments ou Ciqual), au prorata du poids noté. Rien n'est écrasé. */
+function foodPour(x) {
+  if (x.foodRef) return findFood(x.foodRef);
+  if (x.foodId) return DB.perso.find(f => f.id === x.foodId) || S.mesAliments.find(f => f.id === x.foodId) || null;
+  return null;
+}
+function completer(n, food, g) {
+  let ch = false;
+  for (const k of NUT_KEYS) if (n[k] == null && food.n[k] != null) { n[k] = Math.round(food.n[k] * g / 100 * 1000) / 1000; ch = true; }
+  return ch;
+}
+function enrichirDonnees() {
+  let nb = 0;
+  for (const e of S.journal) {
+    if (!e.n || !(e.g > 0)) continue;
+    const f = foodPour(e); if (f && f.n && completer(e.n, f, e.g)) nb++;
+  }
+  for (const r of S.repas || []) for (const it of r.items || []) {
+    if (!it.n || !(it.g > 0)) continue;
+    const f = foodPour(it); if (f && f.n) completer(it.n, f, it.g);
+  }
+  for (const r of S.recents || []) {
+    const f = r.food && (r.food.src === 'perso' ? DB.perso.find(x => x.id === r.food.id) : r.food.src === 'ciqual' && DB.ciqual ? DB.ciqual.find(x => x.id === r.food.id) : null);
+    if (f && f.n) completer(r.food.n, f, 100);
+  }
+  if (nb) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* stockage plein : sera réessayé */ } }
+  return nb;
+}

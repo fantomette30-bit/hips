@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -1432,6 +1432,7 @@ async function syncNow(manual) {
   try {
     const [g, e] = await Promise.all([api('garmin'), api('etat')]);
     mergeEtat(e.doc);
+    enrichirDonnees();
     const n = mergeGarminDoc(g.doc);
     S.syncInfo = { ...S.syncInfo, garmin: g.doc?.maj || S.syncInfo?.garmin, etat: new Date().toISOString() };
     stamp();
@@ -1511,6 +1512,7 @@ function importJson(j) {
   if (j.notes) S.notes = Object.assign({}, j.notes, S.notes);
   if (j.seancesPerso?.length) S.seancesPerso = j.seancesPerso;
   if (j.reglages && (!S.onboarded || confirm('Remplacer aussi vos objectifs et réglages par ceux du fichier ?'))) Object.assign(S.reglages, j.reglages);
+  enrichirDonnees();
   if (!S.recents.length) rebuildRecents();
   S.onboarded = true; save({ noSync: true }); closeAll(); go('accueil');
   if (R().syncCode) syncNow(false).then(m => toast(m, 3500));
@@ -1519,8 +1521,8 @@ function importJson(j) {
 function rebuildRecents() {
   const seen = new Set();
   for (const e of S.journal.slice().sort((a, b) => (b.d + (b.h || '')).localeCompare(a.d + (a.h || '')))) {
-    if (!e.foodRef || seen.has(e.foodRef.id)) continue;
-    const f = findFood(e.foodRef); if (!f) continue;
+    const ref = e.foodRef?.id || e.foodId; if (!ref || seen.has(ref)) continue;
+    const f = foodPour(e); if (!f) continue;
     seen.add(f.id); S.recents.push({ food: { src: f.src, id: f.id, nom: f.nom, marque: f.marque, n: f.n, u: f.u, fibInclus: f.fibInclus }, last: { g: e.g, qte: e.qte, unite: e.unite } });
     if (S.recents.length >= 60) break;
   }
@@ -1610,23 +1612,27 @@ function onboarding() {
   });
 }
 
-let updateReg = null;
+let updateReg = null, majPrete = null, lastUpdCheck = 0;
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register('sw.js').then(reg => { updateReg = reg; setTimeout(() => checkUpdate(false), 3000); }).catch(() => {});
   navigator.serviceWorker.addEventListener('message', e => {
     if (e.data?.type === 'update-ready') {
-      const v = $('#view');
+      majPrete = e.data.version;
+      // au lancement, ou si rien n'est en cours de saisie : on applique tout de suite (les données restent sur l'appareil)
+      if (performance.now() < 15000 && $('#sheet').hidden) return location.reload();
+      if ($('#majbar')) return;
       const div = document.createElement('div');
-      div.className = 'card banner noprint';
-      div.innerHTML = `<span>Version ${esc(e.data.version)} prête.</span><button class="btn small primary">Installer</button>`;
+      div.id = 'majbar'; div.className = 'card banner majbar noprint';
+      div.innerHTML = `<span>Nouvelle version ${esc(e.data.version)} prête.</span><button class="btn small primary">Installer</button>`;
       div.querySelector('button').onclick = () => location.reload();
-      v.prepend(div);
+      document.body.appendChild(div);
     }
     if (e.data?.type === 'up-to-date' && e.data.manual) toast('Vous avez la dernière version.');
   });
 }
 function checkUpdate(manual) {
+  lastUpdCheck = Date.now();
   if (!navigator.onLine || !navigator.serviceWorker?.controller) { if (manual) toast('Mise à jour possible une fois l\'app installée et en ligne.'); return; }
   navigator.serviceWorker.controller.postMessage({ type: 'check-update', manual, base: RAW_BASE });
 }
@@ -1636,15 +1642,19 @@ async function start() {
   $$('.tab[data-view]').forEach(t => t.addEventListener('click', () => go(t.dataset.view, t.dataset.view === 'journal' ? { date: iso() } : {})));
   $('.tab-plus').addEventListener('click', openAddMenu);
   await loadPerso();
+  enrichirDonnees();
+  if (!S.recents.length && S.journal.length) { rebuildRecents(); save({ noSync: true }); }
   go('accueil');
   if (!S.onboarded && !S.journal.length) onboarding();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   registerSW();
-  setTimeout(loadCiqual, 1500);
+  setTimeout(() => loadCiqual().then(() => { if (enrichirDonnees()) render(); }), 1500);
   if (R().syncCode) syncNow(false);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; syncNow(false); } return; }
+  if (majPrete && $('#sheet').hidden) return location.reload();
+  if (Date.now() - lastUpdCheck > 30 * 60000) checkUpdate(false);
   if (R().syncCode && Date.now() - lastPull > 60000) syncNow(false); else if (current.view === 'accueil') render();
 });
 window.addEventListener('online', () => { if (R().syncCode) syncNow(false); });
