@@ -1,8 +1,6 @@
 /* Construction du site Vercel de Carnet Céto.
  * Télécharge l'application publiée dans le dépôt (Nutrition/app) et la place dans public/.
  * La liste des fichiers vient de Nutrition/app/version.json.
- * Après installation, le service worker de l'app va lui-même chercher les nouvelles
- * versions sur la même branche : une poussée suffit à mettre l'app à jour.
  */
 const fs = require('node:fs');
 const path = require('node:path');
