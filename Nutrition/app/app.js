@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.1';
+const VERSION = '1.2.2';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -613,6 +613,12 @@ function closeAll() {
   $('#sheet').hidden = true; document.body.style.overflow = ''; stopScan();
 }
 $$('#sheet [data-close]').forEach(b => b.addEventListener('click', closeSheet));
+/* Clavier iOS : la feuille suit la zone réellement visible, pour que « Fermer » reste toujours accessible. */
+if (window.visualViewport) {
+  const vv = window.visualViewport, sh = document.getElementById('sheet');
+  const fit = () => { sh.style.top = vv.offsetTop + 'px'; sh.style.height = vv.height + 'px'; sh.style.bottom = 'auto'; };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+}
 
 function openAddMenu() {
   const acts = [
@@ -1340,7 +1346,7 @@ function openGarmin() {
       <details class="small" open><summary><b>Mettre en place le raccourci (une seule fois, 5 minutes)</b></summary>
         <p class="just">Le raccourci lit chaque jour dans l'app Santé votre <b>pesée du jour</b> et votre <b>énergie active du jour</b> (écrites par Garmin Connect), puis les envoie ici.</p>
         <ol class="just" style="padding-left:18px">
-        <li><b>Garmin Connect</b> → <i>Plus</i> → <i>Réglages</i> → <i>Apps connectées</i> → <b>Apple Santé</b> : activez <i>Poids</i> et <i>Énergie active</i>.</li>
+        <li><b>Garmin Connect</b> → onglet <b>Plus</b> → <b>Paramètres</b> → <b>Applications connectées</b> → <b>Apple Health</b> → bouton <b>Paramètres Apple Health</b> → <b>Accès aux données et appareils</b> → <b>Connect</b> : activez au moins <i>Poids</i> et <i>Énergie active</i>. Revenez ensuite à Carnet Céto par le sélecteur d'apps.</li>
         <li>Ici, touchez <b>« Copier l'adresse du raccourci »</b>.</li>
         <li>Ouvrez l'app <b>Raccourcis</b> → <b>+</b> (en haut à droite). Touchez le nom en haut et appelez-le <b>Carnet Céto</b>. Ajoutez ensuite ces 4 actions avec la barre de recherche du bas :
           <ol style="padding-left:18px;list-style:lower-alpha">
