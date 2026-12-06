@@ -106,7 +106,6 @@ async function handle(request) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code') || request.headers.get('x-sync-code');
   const what = url.searchParams.get('what') === 'etat' ? 'etat' : 'garmin';
-  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) return json({ ok: false, erreur: 'Stockage non configuré' }, 503);
   if (!authorised(code)) return json({ ok: false, erreur: 'Code de synchro invalide' }, 401);
 
   if (request.method === 'GET') return json({ ok: true, what, doc: await readDoc(what) });
@@ -141,5 +140,10 @@ export async function POST(request) { return safe(request); }
 export async function PUT(request) { return safe(request); }
 async function safe(request) {
   try { return await handle(request); }
-  catch (e) { console.error(e); return json({ ok: false, erreur: 'Erreur serveur : ' + (e && e.message) }, 500); }
+  catch (e) {
+    console.error(e);
+    // Store Blob absent ou non relié au projet : jeton (BLOB_READ_WRITE_TOKEN) ou OIDC manquant.
+    if (/token|credential|store|unauthori[sz]ed|forbidden/i.test(String(e && (e.name + ' ' + e.message)))) return json({ ok: false, erreur: 'Stockage non configuré' }, 503);
+    return json({ ok: false, erreur: 'Erreur serveur : ' + (e && e.message) }, 500);
+  }
 }
