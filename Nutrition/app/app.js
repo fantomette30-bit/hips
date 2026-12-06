@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.4';
+const VERSION = '1.2.6';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -44,12 +44,13 @@ function toast(msg, ms = 2400) {
 
 /* ============================================================ constantes */
 const MEALS = [
-  { id: 'petitdej', nom: 'Petit déjeuner' },
-  { id: 'dejeuner', nom: 'Déjeuner' },
-  { id: 'diner', nom: 'Dîner' },
-  { id: 'collation', nom: 'Collations' },
+  { id: 'petitdej', nom: 'Petit-déjeuner', court: 'Breakfast', au: 'au petit-déjeuner' },
+  { id: 'dejeuner', nom: 'Déjeuner', court: 'Déjeuner', au: 'au déjeuner' },
+  { id: 'diner', nom: 'Dîner', court: 'Dîner', au: 'au dîner' },
+  { id: 'collation', nom: 'Collations', court: 'Collations', au: 'aux collations' },
 ];
 const mealName = id => (MEALS.find(m => m.id === id) || MEALS[3]).nom;
+const mealAu = id => (MEALS.find(m => m.id === id) || MEALS[3]).au;
 function defaultMeal() { const h = new Date().getHours(); return h < 11 ? 'petitdej' : h < 15 ? 'dejeuner' : h < 18 ? 'collation' : 'diner'; }
 
 /* Valeurs MET : Compendium des activités physiques 2024 (Herrmann et al., J Sport Health Sci 2024),
@@ -616,6 +617,30 @@ function closeAll() {
 }
 $$('#sheet [data-close]').forEach(b => b.addEventListener('click', closeSheet));
 
+/* Glisser l'en-tête d'une fenêtre vers le bas pour la fermer (comme les fenêtres iOS). */
+(() => {
+  const head = document.querySelector('.sheet-head'), panel = document.querySelector('.sheet-panel');
+  let y0 = null, x0 = 0, dy = 0, t0 = 0;
+  head.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('button, a, input, select')) { y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = Date.now(); panel.classList.add('drag'); panel.classList.remove('retour');
+  }, { passive: true });
+  head.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    panel.style.translate = '0 ' + dy + 'px';
+  }, { passive: true });
+  const fin = () => {
+    if (y0 == null) return;
+    y0 = null; panel.classList.remove('drag');
+    const vite = dy > 40 && Date.now() - t0 < 300;
+    if (dy > 110 || vite) { panel.style.translate = ''; closeSheet(); }
+    else { panel.classList.add('retour'); panel.style.translate = ''; }
+  };
+  head.addEventListener('touchend', fin, { passive: true });
+  head.addEventListener('touchcancel', fin, { passive: true });
+})();
+
 /* Retour : ferme la fenêtre ouverte, sinon revient à l'écran précédent. */
 function goBack() {
   if (!$('#sheet').hidden && sheetStack.length) { closeSheet(); return true; }
@@ -689,13 +714,13 @@ function openAddMenu() {
 /* ---------------------------------------------------------- recherche d'aliments */
 function openSearch(meal, date, opt = {}) {
   const st = { q: '', tab: opt.tab || 'tout', meal, date, online: { off: null, usda: null, busy: false, err: '' } };
-  openSheet('Ajouter à ' + mealName(meal).toLowerCase(), (body, right) => {
+  openSheet(mealName(meal), (body, right) => {
     right.innerHTML = `<button class="btn-text" data-r="scan" aria-label="Scanner un code-barres">Scanner</button>`;
     right.onclick = e => { if (e.target.closest('[data-r="scan"]')) openScanner(st); };
     body.innerHTML = `<div class="search"><div class="row"><input class="input" type="search" enterkeyhint="search" placeholder="Rechercher un aliment" value="${esc(st.q)}" id="q" autocomplete="off">
       </div><div class="chips" style="margin-top:10px">${[['tout', 'Tout'], ['mes', 'Mes aliments'], ['repas', 'Repas'], ['ligne', 'En ligne']].map(([k, l]) => `<button class="chip ${st.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}
       <button class="chip" data-quick>Ajout rapide</button><button class="chip" data-create>Créer un aliment</button></div>
-      <div class="row" style="margin-top:8px"><span class="small muted">Repas :</span>${MEALS.map(m => `<button class="chip ${st.meal === m.id ? 'on' : ''}" data-meal="${m.id}" style="padding:4px 10px">${m.nom.split(' ')[0]}</button>`).join('')}</div></div>
+      <div class="mealpick" role="group" aria-label="Repas">${MEALS.map(m => `<button class="chip ${st.meal === m.id ? 'on' : ''}" data-meal="${m.id}">${m.court}</button>`).join('')}</div></div>
       <div id="res" class="list"></div>`;
     const q = $('#q', body);
     const refresh = () => { st.q = q.value; drawResults(st, $('#res', body)); };
@@ -703,7 +728,7 @@ function openSearch(meal, date, opt = {}) {
     q.onkeydown = e => { if (e.key === 'Enter') { q.blur(); if (st.tab === 'ligne') searchOnline(st, $('#res', body)); } };
     body.onclick = e => {
       const t = e.target.closest('[data-tab]'); if (t) { st.tab = t.dataset.tab; sheetStack[sheetStack.length - 1].keepScroll = false; renderSheet(); return; }
-      const m = e.target.closest('[data-meal]'); if (m) { st.meal = m.dataset.meal; sheetStack[sheetStack.length - 1].title = 'Ajouter à ' + mealName(st.meal).toLowerCase(); renderSheet(); return; }
+      const m = e.target.closest('[data-meal]'); if (m) { st.meal = m.dataset.meal; sheetStack[sheetStack.length - 1].title = mealName(st.meal); renderSheet(); return; }
       if (e.target.closest('[data-quick]')) return openQuickAdd(st.meal, st.date);
       if (e.target.closest('[data-create]')) return openCreateFood(null, { nom: st.q });
       const go = e.target.closest('[data-online]'); if (go) return searchOnline(st, $('#res', body));
@@ -744,7 +769,12 @@ async function drawResults(st, el) {
       el.innerHTML = list.map((f, i) => { st._map['m' + i] = f; return foodRow(f, 'm' + i); }).join('');
       return;
     }
-    el.innerHTML = `<div class="small muted" style="padding:4px 16px 6px;font-weight:700">Récents</div>` + (rec.length ? rec.map((r, i) => { st._map['r' + i] = r.food; return foodRow(r.food, 'r' + i, r.last ? ` · dernière fois ${f0(r.last.g)} g` : ''); }).join('') : '<p class="muted" style="padding:0 16px">Vos aliments récents apparaîtront ici. Tapez un nom pour chercher dans votre table, dans Ciqual 2025 (3 484 aliments) ou en ligne.</p>');
+    const habit = habitudesRepas(st.meal), vus = new Set(habit.map(h => h.food.id));
+    const autres = rec.filter(r => !vus.has(r.food.id)).slice(0, habit.length ? 15 : 40);
+    const titre = t => `<div class="small muted" style="padding:10px 16px 6px;font-weight:700">${t}</div>`;
+    el.innerHTML = (habit.length ? titre('Habituel ' + mealAu(st.meal)) + habit.map((h, i) => { st._map['h' + i] = h.food; return foodRow(h.food, 'h' + i, ` · noté ${h.n} fois`); }).join('') : '')
+      + (autres.length ? titre(habit.length ? 'Autres aliments récents' : 'Récents') + autres.map((r, i) => { st._map['r' + i] = r.food; return foodRow(r.food, 'r' + i, r.last ? ` · dernière fois ${f0(r.last.g)} g` : ''); }).join('') : '')
+      || (rec.length ? '' : '<p class="muted" style="padding:0 16px">Vos aliments récents apparaîtront ici. Tapez un nom pour chercher dans votre table, dans Ciqual 2025 (3 484 aliments) ou en ligne.</p>');
     return;
   }
   const local = allLocalFoods().filter(match).sort((a, b) => score(a) - score(b));
@@ -989,7 +1019,7 @@ function openFood(food, ctx) {
       else S.journal.push(entry);
       if (food.src !== 'rapide') pushRecent(food, { g, qte, unite: unit.l });
       save(); render();
-      toast(ctx.entry ? 'Modifié' : `${food.nom.slice(0, 40)} ajouté à ${mealName(st.meal).toLowerCase()}`);
+      toast(ctx.entry ? 'Modifié' : `${food.nom.slice(0, 40)} ajouté ${mealAu(st.meal)}`);
       if (ctx.onAdded) ctx.onAdded(); else closeSheet();
     };
     right.onclick = e => { if (e.target.closest('[data-save]')) doSave(); };
@@ -1599,6 +1629,24 @@ function importJson(j, opts = {}) {
   if (opts.auto) { toast(nj + np + ne + nk ? `Historique installé : ${nj} aliments, ${np} pesées, ${ne} séances, ${nk} relevés.` : 'Historique déjà à jour.', 4500); if (R().syncCode) syncNow(false); return; }
   if (R().syncCode) syncNow(false).then(m => toast(m, 3500));
   toast(`Import : ${nj} aliments du journal, ${np} pesées, ${ne} séances, ${nk} relevés.`, 4500);
+}
+/* Aliments déjà notés pour ce repas : les plus fréquents sur 90 jours, puis les plus récents. */
+function habitudesRepas(meal) {
+  const lim = iso(new Date(Date.now() - 90 * 864e5)), par = new Map();
+  for (const e of S.journal) {
+    if (e.repas !== meal || e.d < lim) continue;
+    const id = e.foodRef?.id || e.foodId; if (!id) continue;
+    const x = par.get(id) || { n: 0, d: '', e: null }; x.n++;
+    if ((e.d + (e.h || '')) > x.d) { x.d = e.d + (e.h || ''); x.e = e; }
+    par.set(id, x);
+  }
+  const out = [];
+  for (const x of [...par.values()].sort((a, b) => b.n - a.n || b.d.localeCompare(a.d))) {
+    const f = foodPour(x.e); if (!f) continue;
+    out.push({ food: f, n: x.n, last: { g: x.e.g, qte: x.e.qte, unite: x.e.unite } });
+    if (out.length >= 25) break;
+  }
+  return out;
 }
 function rebuildRecents() {
   const seen = new Set();

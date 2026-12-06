@@ -296,3 +296,21 @@ details.tip p { margin: 8px 0 0; }
 .input { min-width: 0; }
 input[type="date"].input, input[type="time"].input { -webkit-appearance: none; appearance: none; display: block; min-height: 46px; text-align: left; }
 input[type="date"].input::-webkit-date-and-time-value { text-align: left; }
+
+/* 1.2.5 : zones tactiles confortables (44 px conseillés par Apple) */
+.link { display: inline-block; padding: 12px 8px; margin: -12px -8px; border-radius: 10px; }
+.card h3 .link { padding: 10px 8px; margin: -10px -8px; }
+.btn-text { min-height: 44px; padding: 10px 6px; }
+.chip { min-height: 38px; padding: 8px 14px; display: inline-flex; align-items: center; justify-content: center; }
+.card h3 .chips .chip { min-height: 34px; padding: 6px 11px; }
+.iconbtn { min-width: 40px; min-height: 40px; }
+.btn.small { min-height: 38px; }
+/* poignée : glisser l'en-tête vers le bas pour fermer */
+.sheet-head { position: relative; touch-action: none; padding-top: 18px; }
+.sheet-head::before { content: ''; position: absolute; top: 6px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: var(--line); }
+.sheet-panel.drag { animation: none; transition: none; }
+.sheet-panel.retour { transition: translate .2s ease-out; }
+
+/* choix du repas dans la recherche : 4 boutons de même largeur */
+.mealpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.mealpick .chip { padding: 6px 4px; font-size: .84rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
