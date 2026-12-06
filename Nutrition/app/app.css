@@ -375,3 +375,10 @@ details.small summary { padding: 10px 0; }
 .toast:has(.toast-btn) { width: min(360px, 90vw); text-align: left; justify-content: space-between; }
 .toast > span { flex: 1; min-width: 0; }
 .toast-btn { white-space: nowrap; flex: none; }
+/* 1.2.9 : balayer à droite pour dupliquer */
+.swipe-dup { position: absolute; inset: 0 auto 0 0; width: 100%; display: flex; align-items: center; justify-content: flex-start; padding-left: 18px;
+  background: var(--ok); color: #fff; border: 0; font-weight: 700; font-size: .92rem; visibility: hidden; }
+.swipe.r .swipe-del, .swipe.l .swipe-dup { visibility: hidden !important; }
+.swipe.moving.r .swipe-dup, .swipe.open.r .swipe-dup { visibility: visible; }
+.swipe-dup { background: #4F7A64; }
+.swipe-del { background: #A4473A; }

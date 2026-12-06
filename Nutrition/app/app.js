@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.8';
+const VERSION = '1.2.9';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -376,7 +376,7 @@ function vJournal() {
   </div><div class="col">
   ${MEALS.slice(2).map(m => mealCard(d, m, list)).join('')}
   <div class="card meal"><div class="meal-head"><h3>Exercice</h3><span class="kc num">${f0(G.ex)}</span></div>
-    ${ex.map(x => `<div class="swipe" data-swk="exercices" data-swid="${x.id}"><button class="swipe-del" data-swdel tabindex="-1">Supprimer</button><button class="item" data-exedit="${x.id}"><span class="t"><b>${esc(x.nom)}</b><span>${x.min ? f0(x.min) + ' min · ' : ''}${esc(x.src || '')}</span></span><span class="r num">${f0(x.kcal)}</span></button></div>`).join('')}
+    ${ex.map(x => `<div class="swipe" data-swk="exercices" data-swid="${x.id}"><button class="swipe-dup" data-swdup tabindex="-1">Dupliquer</button><button class="swipe-del" data-swdel tabindex="-1">Supprimer</button><button class="item" data-exedit="${x.id}"><span class="t"><b>${esc(x.nom)}</b><span>${x.min ? f0(x.min) + ' min · ' : ''}${esc(x.src || '')}</span></span><span class="r num">${f0(x.kcal)}</span></button></div>`).join('')}
     <div class="meal-foot"><span></span><button class="btn small" data-act="exercice">Ajouter une séance</button></div></div>
   <div class="card"><h3>Eau <span class="muted small num">${f0(S.eau[d] || 0)} ml</span></h3>
     <div class="row"><button class="btn small" data-eau="250">+ 250 ml</button><button class="btn small" data-eau="500">+ 500 ml</button><button class="btn small ghost" data-eau="-250">− 250</button></div></div>
@@ -393,7 +393,7 @@ function mealCard(d, m, list) {
   const t = sumEntries(items);
   return `<div class="card meal"><div class="meal-head"><h3>${m.nom}</h3><div class="row"><span class="kc num">${f0(t.kcal)}</span><button class="iconbtn" data-mealmenu="${m.id}" aria-label="Options du repas">•••</button></div></div>
   ${items.length ? `<div class="meal-macros"><span>G.n. <b>${f1(t.net)}</b></span><span>L <b>${f0(t.f)}</b></span><span>P <b>${f0(t.p)}</b></span></div>` : ''}
-  ${items.map(e => `<div class="swipe" data-swk="journal" data-swid="${e.id}"><button class="swipe-del" data-swdel tabindex="-1">Supprimer</button><button class="item" data-edit="${e.id}"><span class="t"><b>${esc(e.nom)}</b><span>${esc(e.marque ? e.marque + ' · ' : '')}${portionTxt(e)}</span></span><span class="r num">${f0(e.n.kcal)}<small>${f1(netC(e.n, e.fibInclus))} g G.n.</small></span></button></div>`).join('')}
+  ${items.map(e => `<div class="swipe" data-swk="journal" data-swid="${e.id}"><button class="swipe-dup" data-swdup tabindex="-1">Dupliquer</button><button class="swipe-del" data-swdel tabindex="-1">Supprimer</button><button class="item" data-edit="${e.id}"><span class="t"><b>${esc(e.nom)}</b><span>${esc(e.marque ? e.marque + ' · ' : '')}${portionTxt(e)}</span></span><span class="r num">${f0(e.n.kcal)}<small>${f1(netC(e.n, e.fibInclus))} g G.n.</small></span></button></div>`).join('')}
   <div class="meal-foot"><span></span><button class="btn small" data-add="${m.id}">Ajouter un aliment</button></div></div>`;
 }
 function portionTxt(e) {
@@ -580,6 +580,7 @@ function bindView(v) {
     if (ds.dnav) { current.date = addDays(current.date, +ds.dnav); return render(); }
     if ('today' in ds) { current.date = iso(); return render(); }
     if ('swdel' in ds) { const w = b.closest('.swipe'); return w && supprimerLigne(w); }
+    if ('swdup' in ds) { const w = b.closest('.swipe'); return w && dupliquerLigne(w); }
     if (ds.add) return openSearch(ds.add, current.view === 'journal' ? current.date : iso());
     if (ds.edit) return openEntry(S.journal.find(x => x.id === ds.edit));
     if (ds.exedit) return openExercice(S.exercices.find(x => x.id === ds.exedit));
@@ -665,6 +666,15 @@ $$('#sheet [data-close]').forEach(b => b.addEventListener('click', closeSheet));
   head.addEventListener('touchcancel', fin, { passive: true });
 })();
 
+/* Dupliquer une ligne en la balayant vers la droite (un deuxième œuf, une deuxième séance…). */
+function dupliquerLigne(w) {
+  const kind = w.dataset.swk, x = S[kind].find(o => o.id === w.dataset.swid); if (!x) return;
+  const copie = { ...x, id: uid(), t: Date.now() };
+  if (kind === 'journal') copie.h = nowHM();
+  S[kind].push(copie); save(); render();
+  const nom = x.nom || 'Élément';
+  toastAction(`${nom.length > 26 ? nom.slice(0, 25).trim() + '…' : nom} dupliqué`, 'Annuler', () => { del(kind, o => o.id === copie.id); save(); render(); toast('Duplication annulée'); });
+}
 /* Supprimer une ligne du journal en la balayant vers la gauche (comme dans Mail). */
 function supprimerLigne(w) {
   const kind = w.dataset.swk, id = w.dataset.swid, x = S[kind].find(o => o.id === id); if (!x) return;
@@ -674,29 +684,31 @@ function supprimerLigne(w) {
 }
 (() => {
   let w = null, it = null, x0 = 0, y0 = 0, dx = 0, mode = '', base = 0, ouvert = null;
-  const fermer = (el) => { if (!el) return; const i = el.querySelector('.item'); i.style.transition = 'transform .2s'; i.style.transform = ''; el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) el.classList.remove('moving'); }, 220); if (ouvert === el) ouvert = null; };
+  const fermer = (el) => { if (!el) return; const i = el.querySelector('.item'); i.style.transition = 'transform .2s'; i.style.transform = ''; el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) el.classList.remove('moving', 'r', 'l'); }, 220); if (ouvert === el) ouvert = null; };
   document.addEventListener('touchstart', e => {
     const t = e.touches[0];
     w = e.touches.length === 1 ? e.target.closest('#view .swipe') : null;
     if (ouvert && ouvert !== w) fermer(ouvert);
     if (!w || t.clientX <= 30) { w = null; return; }
-    it = w.querySelector('.item'); x0 = t.clientX; y0 = t.clientY; dx = 0; mode = ''; base = w.classList.contains('open') ? -116 : 0;
+    it = w.querySelector('.item'); x0 = t.clientX; y0 = t.clientY; dx = 0; mode = ''; base = w.classList.contains('open') ? (w.classList.contains('r') ? 116 : -116) : 0;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (!w) return;
     const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
     if (!mode) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; mode = Math.abs(mx) > Math.abs(my) ? 'h' : 'v'; }
     if (mode !== 'h') return;
-    dx = Math.min(0, base + mx);
+    dx = base + mx; w.classList.toggle('r', dx > 0); w.classList.toggle('l', dx < 0);
     it.style.transition = 'none'; it.style.transform = `translateX(${dx}px)`; w.classList.add('moving');
-    w.classList.toggle('full', dx < -w.offsetWidth * 0.55);
+    w.classList.toggle('full', Math.abs(dx) > w.offsetWidth * 0.55);
   }, { passive: true });
   const fin = () => {
     if (!w || mode !== 'h') { w = null; return; }
     const el = w; w = null; supprimerLigne._bloque = Date.now();
     it.style.transition = 'transform .2s';
     if (dx < -el.offsetWidth * 0.55) { it.style.transform = `translateX(${-el.offsetWidth}px)`; supprimerLigne(el); }
+    else if (dx > el.offsetWidth * 0.55) { it.style.transform = ''; el.classList.remove('moving', 'r', 'l'); dupliquerLigne(el); }
     else if (dx < -45) { it.style.transform = 'translateX(-116px)'; el.classList.add('open'); ouvert = el; }
+    else if (dx > 45) { it.style.transform = 'translateX(116px)'; el.classList.add('open'); ouvert = el; }
     else fermer(el);
     el.classList.remove('full');
   };
