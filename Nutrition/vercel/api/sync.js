@@ -1,5 +1,6 @@
 /* Carnet Céto — relais de synchronisation (fonction Vercel).
  *
+ *  GET  /api/sync?code=…&what=garmin&p=<poids>&k=<énergie active>   raccourci iPhone simplifié
  *  POST /api/sync?code=…&what=garmin   corps texte envoyé par le raccourci iPhone (données Santé/Garmin)
  *  GET  /api/sync?code=…&what=garmin   l'application récupère ces données
  *  PUT  /api/sync?code=…&what=etat     l'application dépose son état complet (iPhone ↔ iPad)
@@ -128,6 +129,7 @@ async function encouragement(url) {
 }
 
 const aujourdhui = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+const texte = (msg) => new Response(msg, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 async function recevoir(add, url, recu) {
   const n = add.poids.length + add.seances.length + Object.keys(add.jours).length;
   if (!n) return json({ ok: false, erreur: 'Aucune donnée reconnue', recu }, 400);
@@ -142,7 +144,7 @@ async function recevoir(add, url, recu) {
   if (tend) msg += `\n${tend}`;
   const enc = await encouragement(url);
   if (enc) msg += `\n${enc}`;
-  return new Response(msg, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  return texte(msg);
 }
 
 async function handle(request) {
@@ -159,7 +161,7 @@ async function handle(request) {
     let kg = number(pQ); if (/lb/i.test(pQ || '')) kg *= 0.45359237;
     if (kg > 20 && kg < 400) add.poids.push({ d, h: '', kg: Math.round(kg * 100) / 100 });
     const kcal = number(kQ); if (kcal >= 0 && kcal < 10000) add.jours[d] = Math.round(kcal);
-    if (!add.poids.length && !Object.keys(add.jours).length) return new Response("Rien de nouveau dans Santé pour aujourd'hui (ni pesée ni activité).", { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (!add.poids.length && !Object.keys(add.jours).length) return texte("Rien de nouveau dans Santé pour aujourd'hui (ni pesée ni activité).");
     return recevoir(add, url, '');
   }
 
