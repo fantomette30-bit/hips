@@ -314,3 +314,38 @@ input[type="date"].input::-webkit-date-and-time-value { text-align: left; }
 /* choix du repas dans la recherche : 4 boutons de même largeur */
 .mealpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
 .mealpick .chip { padding: 6px 4px; font-size: .84rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* 1.2.7 : sélection multiple dans la recherche */
+.frow { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.frow:last-child { border-bottom: 0; }
+.frow .item { border-bottom: 0; padding-left: 2px; flex: 1; min-width: 0; }
+.pick { flex: none; width: 50px; background: none; border: 0; display: flex; align-items: center; justify-content: center; padding: 0; }
+.pick span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; color: var(--accent-txt); }
+.frow.sel { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.frow.sel .pick span { background: var(--accent); border-color: var(--accent); }
+.frow.sel .pick span::after { content: '✓'; }
+.pickhint { margin: 8px 2px 0; }
+.selbar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 8px -4px 0; padding: 10px 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 -4px 18px rgba(0,0,0,.12); }
+.selbar .t { flex: 1; min-width: 0; }
+.selbar .t b { display: block; font-size: .95rem; }
+.selbar .t span { font-size: .8rem; color: var(--muted); }
+.selitem { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.selitem .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selitem .grid-f { margin-top: 6px; }
+/* onglet Journal mis en avant */
+.tab-main { color: var(--txt); }
+.tab-main span { font-weight: 800; }
+.tab-main svg { width: 28px; height: 28px; }
+.tab-main.active { color: var(--accent); }
+/* assistant Apple Santé */
+.assistant .dots { display: inline-flex; gap: 5px; }
+.assistant .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: inline-block; }
+.assistant .dots i.ok { background: var(--muted); }
+.assistant .dots i.on { background: var(--accent); width: 18px; border-radius: 4px; }
+ol.pas { padding-left: 20px; margin: 0 0 6px; }
+ol.pas li { margin-bottom: 7px; line-height: 1.45; text-align: justify; }
+details.small { margin-top: 12px; }
+details.small summary { padding: 10px 0; }
+/* bloc de recherche collant : fond sur toute la largeur, sans liste visible au-dessus ni sur les côtés */
+.search { top: -14px; margin: -14px -16px 0; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }

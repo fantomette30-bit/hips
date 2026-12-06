@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.2.6';
+const VERSION = '1.2.7';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -99,7 +99,7 @@ function defaults() {
       macroMode: 'pct', pct: { f: 72, p: 23, c: 5 }, grammes: { p: 90, c: 25, f: 110 },
       glucidesMax: 25, deduirePolyols: false, eauObjectif: 2000, theme: 'auto', usdaKey: '',
       seleniumMax: 255, micro: { na: 2000, k: 3500, mg: 300 }, macroAffichage: 'g',
-      syncCode: '', garminJourMode: 'info', _t: 0,
+      syncCode: '', garminJourMode: 'info', ouverture: 'journal', santeOk: false, santeEtape: 0, _t: 0,
     },
     journal: [], poids: [], exercices: [], cetones: [], eau: {}, notes: {},
     mesAliments: [], repas: [], recents: [], seancesPerso: [], onboarded: false,
@@ -239,6 +239,7 @@ function streak() {
 
 /* ============================================================ navigation */
 let current = { view: 'accueil', date: iso(), progres: 'poids', range: 90 };
+const ecranOuverture = () => (R().ouverture === 'accueil' ? 'accueil' : 'journal');
 const viewHistory = [];
 function go(view, extra = {}, retour = false) {
   if (!retour && view !== current.view) { viewHistory.push({ ...current }); if (viewHistory.length > 30) viewHistory.shift(); }
@@ -414,7 +415,7 @@ function pPoids() {
   </div>
   <p class="small muted just" style="margin-top:10px">La tendance lisse les variations d'eau d'un jour à l'autre (moyenne mobile exponentielle à 10 %). Comparez-la d'une semaine à l'autre plutôt que la pesée brute.</p></div>
   </div><div class="col">
-  <div class="card meal"><div class="meal-head"><h3>Pesées</h3><button class="btn small ghost" data-go-plus="garmin">Synchro Garmin</button></div>
+  <div class="card meal"><div class="meal-head"><h3>Pesées</h3><button class="btn small ghost" data-go-plus="garmin">Importer de Santé</button></div>
     ${pts.slice().reverse().slice(0, 60).map((x, i, a) => {
       const prev = a[i + 1]; const dv = prev ? x.kg - prev.kg : null;
       return `<button class="item" data-pedit="${x.id || x.d + x.h}"><span class="t"><b>${longDate(x.d)}${x.h ? ' · ' + esc(x.h) : ''}</b><span>${x.mg ? 'MG ' + f1(x.mg) + ' % · ' : ''}${x.tour ? 'taille ' + f1(x.tour) + ' cm · ' : ''}${esc(x.note || x.src || '')}</span></span><span class="r num">${f1(x.kg)} kg<small>${dv == null ? '' : (dv > 0 ? '+' : '') + f1(dv)}</small></span></button>`;
@@ -539,7 +540,7 @@ function vPlus() {
     ['nutriments', 'Nutriments : vitamines et minéraux', 'M4 20h4V10H4zm6 0h4V4h-4zm6 0h4v-7h-4z'],
     ['cibles', 'Cibles micronutriments', 'M3 5h12v2H3zm0 6h8v2H3zm0 6h12v2H3zm14-8l4 3-4 3z'],
     ['repas', 'Repas enregistrés', 'M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z'],
-    ['garmin', 'Synchro Garmin (poids et calories actives)', 'M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z'],
+    ['garmin', 'Apple Santé et Garmin (poids, calories actives)', 'M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z'],
     ['donnees', 'Importer, sauvegarder, exporter', 'M12 3l5 5h-3v6h-4V8H7zm-7 14h14v4H5z'],
     ['reglages', 'Réglages', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1a7 7 0 0 0-1-2.4l1.5-1.5-1.5-1.5-1.5 1.5a7 7 0 0 0-2.4-1V3h-2v2.1a7 7 0 0 0-2.4 1L6.1 4.6 4.6 6.1l1.5 1.5a7 7 0 0 0-1 2.4H3v2h2.1a7 7 0 0 0 1 2.4l-1.5 1.5 1.5 1.5 1.5-1.5a7 7 0 0 0 2.4 1V21h2v-2.1a7 7 0 0 0 2.4-1l1.5 1.5 1.5-1.5-1.5-1.5a7 7 0 0 0 1-2.4H21z'],
     ['apropos', 'Sources et méthode', 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20z'],
@@ -646,7 +647,7 @@ function goBack() {
   if (!$('#sheet').hidden && sheetStack.length) { closeSheet(); return true; }
   const prev = viewHistory.pop();
   if (prev) { const { view, ...extra } = prev; go(view, extra, true); return true; }
-  if (current.view !== 'accueil') { go('accueil', {}, true); return true; }
+  if (current.view !== ecranOuverture()) { go(ecranOuverture(), { date: iso() }, true); return true; }
   return false;
 }
 /* Geste iPhone : glisser depuis le bord gauche de l'écran vers la droite. */
@@ -713,15 +714,27 @@ function openAddMenu() {
 
 /* ---------------------------------------------------------- recherche d'aliments */
 function openSearch(meal, date, opt = {}) {
-  const st = { q: '', tab: opt.tab || 'tout', meal, date, online: { off: null, usda: null, busy: false, err: '' } };
+  const st = { q: '', tab: opt.tab || 'tout', meal, date, sel: new Map(), online: { off: null, usda: null, busy: false, err: '' } };
+  pickSt = st;
   openSheet(mealName(meal), (body, right) => {
+    pickSt = st;
     right.innerHTML = `<button class="btn-text" data-r="scan" aria-label="Scanner un code-barres">Scanner</button>`;
     right.onclick = e => { if (e.target.closest('[data-r="scan"]')) openScanner(st); };
     body.innerHTML = `<div class="search"><div class="row"><input class="input" type="search" enterkeyhint="search" placeholder="Rechercher un aliment" value="${esc(st.q)}" id="q" autocomplete="off">
       </div><div class="chips" style="margin-top:10px">${[['tout', 'Tout'], ['mes', 'Mes aliments'], ['repas', 'Repas'], ['ligne', 'En ligne']].map(([k, l]) => `<button class="chip ${st.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}
       <button class="chip" data-quick>Ajout rapide</button><button class="chip" data-create>Créer un aliment</button></div>
       <div class="mealpick" role="group" aria-label="Repas">${MEALS.map(m => `<button class="chip ${st.meal === m.id ? 'on' : ''}" data-meal="${m.id}">${m.court}</button>`).join('')}</div></div>
-      <div id="res" class="list"></div>`;
+      <p class="small muted pickhint">Touchez le rond pour cocher plusieurs aliments, puis « Ajouter » en bas. Touchez le nom pour régler la quantité.</p>
+      <div id="res" class="list"></div><div class="selbar" id="selbar" hidden></div>`;
+    const drawSel = () => {
+      const b = $('#selbar', body); if (!b) return;
+      const items = [...st.sel.values()];
+      if (!items.length) { b.hidden = true; b.innerHTML = ''; return; }
+      const t = totSel(items);
+      b.hidden = false;
+      b.innerHTML = `<div class="t"><b>${items.length} aliment${items.length > 1 ? 's' : ''} coché${items.length > 1 ? 's' : ''}</b><span>${f0(t.kcal)} kcal · ${f1(t.net)} g G.n.</span></div><button class="btn small ghost" data-selvoir>Quantités</button><button class="btn small primary" data-seladd>Ajouter</button>`;
+    };
+    st.drawSel = drawSel;
     const q = $('#q', body);
     const refresh = () => { st.q = q.value; drawResults(st, $('#res', body)); };
     q.oninput = debounce(refresh, 180);
@@ -732,20 +745,89 @@ function openSearch(meal, date, opt = {}) {
       if (e.target.closest('[data-quick]')) return openQuickAdd(st.meal, st.date);
       if (e.target.closest('[data-create]')) return openCreateFood(null, { nom: st.q });
       const go = e.target.closest('[data-online]'); if (go) return searchOnline(st, $('#res', body));
-      const it = e.target.closest('[data-food]'); if (it) { const f = st._map[it.dataset.food]; if (f) openFood(f, { meal: st.meal, date: st.date, onAdded: () => { closeAll(); } }); return; }
+      const pk = e.target.closest('[data-pick]');
+      if (pk) {
+        const f = st._map[pk.dataset.pick]; if (!f) return;
+        if (st.sel.has(f.id)) st.sel.delete(f.id); else st.sel.set(f.id, { food: f, ...defautPortion(f) });
+        const on = st.sel.has(f.id);
+        body.querySelectorAll('.frow').forEach(r => { if (r.dataset.fid === String(f.id)) { r.classList.toggle('sel', on); r.querySelector('.pick').setAttribute('aria-pressed', on); } });
+        return drawSel();
+      }
+      if (e.target.closest('[data-seladd]')) return addSelection(st);
+      if (e.target.closest('[data-selvoir]')) return openSelection(st);
+      const it = e.target.closest('[data-food]'); if (it) { const f = st._map[it.dataset.food]; if (f) openFood(f, { meal: st.meal, date: st.date, pick: st, onAdded: () => { closeAll(); } }); return; }
       const rp = e.target.closest('[data-repas]'); if (rp) { addRepas(rp.dataset.repas, st.meal, st.date); closeAll(); return; }
     };
-    refresh();
+    refresh(); drawSel();
     if (opt.scan) { opt.scan = false; setTimeout(() => openScanner(st), 50); }
-  });
+  }, { recherche: true, onClose: () => { if (pickSt === st) pickSt = null; } });
 }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
+let pickSt = null; // recherche ouverte : sélection multiple d'aliments
 function foodRow(f, key, extra = '') {
   const n = f.n || {};
   const unit = (f.u && f.u[0]) ? f.u[0] : null;
   const sub = [SRC_LABEL[f.src] || '', f.marque || '', unit ? `${esc(unit.l)} = ${f0(unit.g)} g` : '100 g'].filter(Boolean).map(esc).join(' · ');
-  return `<button class="item" data-food="${key}"><span class="t"><b>${esc(f.nom)}${f.src === 'perso' || f.src === 'ciqual' ? '<span class="verified">●</span>' : ''}</b><span>${sub}${extra}</span></span><span class="r num">${f0(n.kcal)}<small>kcal/100 g</small>${ketoBadge(n, f.fibInclus)}</span></button>`;
+  const item = `<button class="item" data-food="${key}"><span class="t"><b>${esc(f.nom)}${f.src === 'perso' || f.src === 'ciqual' ? '<span class="verified">●</span>' : ''}</b><span>${sub}${extra}</span></span><span class="r num">${f0(n.kcal)}<small>kcal/100 g</small>${ketoBadge(n, f.fibInclus)}</span></button>`;
+  if (!pickSt) return item;
+  const on = pickSt.sel.has(f.id);
+  return `<div class="frow${on ? ' sel' : ''}" data-fid="${esc(String(f.id))}"><button class="pick" data-pick="${key}" aria-pressed="${on}" aria-label="Sélectionner ${esc(f.nom)}"><span></span></button>${item}</div>`;
+}
+/* Portion proposée par défaut : la dernière consommée, sinon la portion de la fiche, sinon 100 g. */
+function defautPortion(f) {
+  const units = [{ l: 'g', g: 1 }, ...(f.u || [])];
+  const last = S.recents.find(r => r.food.id === f.id)?.last;
+  if (last && last.g > 0) { const u = units.find(x => x.l === last.unite) || units[0]; return { unite: u.l, qte: u.g === 1 ? Math.round(last.g) : (last.qte || Math.round(last.g / u.g * 100) / 100), g: last.g }; }
+  if (f.u && f.u[0]) return { unite: f.u[0].l, qte: 1, g: f.u[0].g };
+  return { unite: 'g', qte: 100, g: 100 };
+}
+function totSel(items) {
+  let kcal = 0, net = 0;
+  for (const it of items) { const n = scale(it.food.n || {}, it.g); kcal += n.kcal || 0; net += netC(n, it.food.fibInclus) || 0; }
+  return { kcal, net };
+}
+function entreeJournal(food, g, qte, unite, meal, date) {
+  return { id: uid(), d: date, h: nowHM(), repas: meal, nom: food.nom, marque: food.marque || '', foodRef: food.src === 'rapide' ? null : { src: food.src, id: food.id }, g, qte, unite, n: scale(food.n || {}, g), fibInclus: !!food.fibInclus };
+}
+function addSelection(st) {
+  const items = [...st.sel.values()]; if (!items.length) return;
+  for (const it of items) {
+    S.journal.push(entreeJournal(it.food, it.g, it.qte, it.unite, st.meal, st.date));
+    if (it.food.src !== 'rapide') pushRecent(it.food, { g: it.g, qte: it.qte, unite: it.unite });
+  }
+  st.sel.clear(); save(); closeAll(); render();
+  toast(`${items.length} aliment${items.length > 1 ? 's ajoutés' : ' ajouté'} ${mealAu(st.meal)}`, 3000);
+}
+function openSelection(st) {
+  openSheet('Votre sélection', (body, right) => {
+    right.innerHTML = '';
+    const items = [...st.sel.values()];
+    if (!items.length) { body.innerHTML = '<p class="muted">Aucun aliment sélectionné.</p>'; return; }
+    const unitsOf = it => [{ l: 'g', g: 1 }, ...(it.food.u || [])];
+    const info = it => `${f0(it.g)} g · ${f0(scale(it.food.n || {}, it.g).kcal)} kcal · ${f1(netC(scale(it.food.n || {}, it.g), it.food.fibInclus))} g G.n.`;
+    const tot = () => { const t = totSel(items); return `${f0(t.kcal)} kcal · ${f1(t.net)} g de glucides nets`; };
+    body.innerHTML = `<p class="small muted">${mealName(st.meal)} du ${shortDate(st.date)} · <span id="seltot">${tot()}</span></p>
+      ${items.map((it, i) => `<div class="selitem"><div class="row between"><b class="nm">${esc(it.food.nom)}</b><button class="iconbtn" data-rm="${i}" aria-label="Retirer ${esc(it.food.nom)}">✕</button></div>
+        <div class="grid-f"><input class="input num" inputmode="decimal" data-q="${i}" value="${String(Math.round(it.qte * 100) / 100).replace('.', ',')}" aria-label="Quantité">
+        <select class="input" data-u="${i}" aria-label="Unité">${unitsOf(it).map(u => `<option value="${esc(u.l)}" ${u.l === it.unite ? 'selected' : ''}>${u.l === 'g' ? 'grammes (g)' : esc(u.l) + ' — ' + f0(u.g) + ' g'}</option>`).join('')}</select></div>
+        <div class="small muted" data-info="${i}">${info(it)}</div></div>`).join('')}
+      <button class="btn primary block" data-ok style="margin-top:14px">Ajouter ${items.length} aliment${items.length > 1 ? 's' : ''} ${mealAu(st.meal)}</button>`;
+    const upd = i => { const it = items[i], u = unitsOf(it).find(x => x.l === it.unite) || { g: 1 }; it.g = (num(it.qte) || 0) * u.g; $(`[data-info="${i}"]`, body).textContent = info(it); $('#seltot', body).textContent = tot(); };
+    body.oninput = e => { const q = e.target.dataset.q; if (q != null) { items[+q].qte = num(e.target.value) || 0; upd(+q); } };
+    body.onchange = e => {
+      const k = e.target.dataset.u; if (k == null) return;
+      const it = items[+k], old = it.g; it.unite = e.target.value;
+      const nu = (unitsOf(it).find(x => x.l === it.unite) || { g: 1 }).g;
+      it.qte = nu === 1 ? Math.round(old) : (Math.round(old / nu * 100) / 100 || 1);
+      $(`[data-q="${k}"]`, body).value = String(it.qte).replace('.', ','); upd(+k);
+    };
+    body.onclick = e => {
+      const rm = e.target.closest('[data-rm]');
+      if (rm) { st.sel.delete(items[+rm.dataset.rm].food.id); return st.sel.size ? renderSheet() : closeSheet(); }
+      if (e.target.closest('[data-ok]')) { if (items.some(it => !(it.g > 0))) return toast('Indiquez une quantité pour chaque aliment.'); addSelection(st); }
+    };
+  });
 }
 
 async function drawResults(st, el) {
@@ -952,11 +1034,11 @@ function loadScript(src) {
 async function handleCode(code, st) {
   closeSheet(); // ferme le scanner
   const mine = S.mesAliments.find(f => f.code === code);
-  if (mine) return openFood(mine, { meal: st.meal, date: st.date, onAdded: closeAll });
+  if (mine) return openFood(mine, { meal: st.meal, date: st.date, pick: st.sel ? st : null, onAdded: closeAll });
   toast('Code ' + code + ' : recherche…', 1500);
   try {
     const f = await offProduct(code);
-    if (f) return openFood(f, { meal: st.meal, date: st.date, onAdded: closeAll });
+    if (f) return openFood(f, { meal: st.meal, date: st.date, pick: st.sel ? st : null, onAdded: closeAll });
     openCreateFood(null, { code, nom: '' }, 'Produit inconnu d\'Open Food Facts : créez-le à partir de l\'étiquette.');
   } catch (e) {
     toast('Recherche impossible (' + e.message + '). Créez le produit à partir de l\'étiquette.', 3500);
@@ -999,6 +1081,7 @@ function openFood(food, ctx) {
       <label class="field"><span>Date</span><input class="input" type="date" id="fd" value="${st.date}"></label></div>
       <div class="chips" style="margin-bottom:12px">${[0.5, 1, 1.5, 2].map(x => `<button class="chip" data-mul="${x}">× ${f1(x)}</button>`).join('')}${units.length > 1 ? '' : [50, 100, 150, 200].map(x => `<button class="chip" data-g="${x}">${x} g</button>`).join('')}</div>
       <button class="btn primary block" data-save>${ctx.entry ? 'Enregistrer' : 'Ajouter au journal'}</button>
+      ${ctx.pick && !ctx.entry ? `<button class="btn ghost block" style="margin-top:10px" data-pickadd>${ctx.pick.sel.has(food.id) ? 'Mettre à jour dans la sélection' : 'Cocher et choisir d\'autres aliments'}</button>` : ''}
       ${ctx.entry ? '<button class="btn danger block" style="margin-top:10px" data-del>Supprimer de journal</button>' : ''}
       ${!ctx.entry && (food.src === 'off' || food.src === 'usda' || food.src === 'ciqual') ? '<button class="btn ghost block" style="margin-top:10px" data-keep>Ajouter à mes aliments</button>' : ''}
       ${food.src === 'moi' ? '<button class="btn ghost block" style="margin-top:10px" data-modif>Modifier la fiche de l\'aliment</button>' : ''}
@@ -1025,6 +1108,12 @@ function openFood(food, ctx) {
     right.onclick = e => { if (e.target.closest('[data-save]')) doSave(); };
     body.onclick = e => {
       if (e.target.closest('[data-save]')) return doSave();
+      if (e.target.closest('[data-pickadd]')) {
+        const unit = units[st.unit], qte = num(st.qty);
+        if (!(qte > 0)) return toast('Indiquez une quantité.');
+        ctx.pick.sel.set(food.id, { food, qte, unite: unit.l, g: qte * unit.g });
+        closeSheet(); return toast(`Coché : ${ctx.pick.sel.size} aliment${ctx.pick.sel.size > 1 ? 's' : ''} dans la sélection`);
+      }
       const m = e.target.closest('[data-mul]'); if (m) { st.qty = Math.round((num(st.qty) || 1) * +m.dataset.mul * 100) / 100; q.value = String(st.qty).replace('.', ','); return draw(); }
       const gg = e.target.closest('[data-g]'); if (gg) { st.unit = 0; u.value = 0; st.qty = +gg.dataset.g; q.value = st.qty; return draw(); }
       if (e.target.closest('[data-del]')) { del('journal', x => x.id === ctx.entry.id); save(); render(); toast('Supprimé'); return closeSheet(); }
@@ -1131,7 +1220,7 @@ function openCreateFood(food, preset = {}, notice = '') {
       const i = S.mesAliments.findIndex(x => x.id === out.id);
       if (i >= 0) S.mesAliments[i] = out; else S.mesAliments.push(out);
       save(); toast('Aliment enregistré'); closeSheet();
-      if (!food && sheetStack.length) { const top = sheetStack[sheetStack.length - 1]; if (top.title.startsWith('Ajouter à')) openFood(out, { meal: defaultMeal(), date: current.view === 'journal' ? current.date : iso(), onAdded: closeAll }); }
+      if (!food && sheetStack.length) { const top = sheetStack[sheetStack.length - 1]; if (top.opts && top.opts.recherche) openFood(out, { meal: defaultMeal(), date: current.view === 'journal' ? current.date : iso(), onAdded: closeAll }); }
     };
     if (food) $('#cdel').onclick = () => { del('mesAliments', x => x.id === f.id); save(); closeSheet(); rerender(); };
   });
@@ -1397,45 +1486,104 @@ function openRepasList() {
 /* ---------------------------------------------------------- Garmin */
 const API = 'api/sync';
 const shortcutUrl = () => `${location.origin}/${API}?what=garmin&code=${encodeURIComponent(R().syncCode)}`;
+const RACCOURCI = 'Carnet Céto';
+let attenteSante = 0;
+function lancerRaccourci() { attenteSante = Date.now(); location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(RACCOURCI); }
+async function copier(txt, ok) { try { await navigator.clipboard.writeText(txt); toast(ok, 2600); } catch (e) { prompt('Copiez ce texte :', txt); } }
 function openGarmin() {
-  openSheet('Synchro Garmin', body => {
-    const r = R(), info = S.syncInfo || {};
-    body.innerHTML = `<p class="just">Garmin réserve l'accès direct à ses serveurs aux entreprises agréées. La synchronisation passe donc par la voie officielle : <b>Garmin Connect → app Santé de l'iPhone → raccourci automatique → Carnet Céto</b>. Une fois le raccourci en place, pesées et séances arrivent seules, sur l'iPhone comme sur l'iPad.</p>
-      <div class="card" style="box-shadow:none;background:var(--card2)">
-        <div class="row between"><b>État</b><span class="small">${r.syncCode ? (info.garmin ? 'dernière réception : ' + esc(new Date(info.garmin).toLocaleString('fr-FR')) : 'en attente des premières données') : 'code de synchro absent'}</span></div>
-        <label class="field" style="margin-top:10px"><span>Code de synchro (le même sur l'iPhone et l'iPad)</span><input class="input" id="gcode" value="${esc(r.syncCode)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <div class="row wrap" style="gap:8px"><button class="btn primary" id="gnow">Synchroniser maintenant</button><button class="btn" id="gcopy" ${r.syncCode ? '' : 'disabled'}>Copier l'adresse du raccourci</button></div>
+  openSheet('Apple Santé', body => {
+    const r = R(), info = S.syncInfo || {}, d = iso();
+    const pj = S.poids.filter(p => p.d === d).sort((x, y) => (y.h || '').localeCompare(x.h || ''))[0];
+    const recu = info.garmin ? new Date(info.garmin).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const etape = Math.min(5, Math.max(0, r.santeEtape || 0));
+    const B = (txt, attr, cls = '') => `<button class="btn small ${cls}" ${attr}>${txt}</button>`;
+    const etapes = [
+      ['Autoriser Garmin à écrire dans Santé', `<ol class="pas">
+        <li>Ouvrez <b>Garmin Connect</b>.</li>
+        <li>Onglet <b>Plus</b> (en bas à droite) → <b>Paramètres</b> → <b>Applications connectées</b> → <b>Apple Health</b>.</li>
+        <li>Touchez <b>Paramètres Apple Health</b> → <b>Accès aux données et appareils</b> → <b>Connect</b>.</li>
+        <li>Activez <b>Poids</b> et <b>Énergie active</b> (ou « Tout activer »).</li></ol>
+        <p class="small muted just">Revenez ensuite ici : balayez vers le haut depuis le bas de l'écran, marquez une pause, puis touchez Carnet Céto.</p>`],
+      ['Créer le raccourci « Carnet Céto »', `<div class="row wrap" style="gap:8px;margin-bottom:10px">${B('Copier le nom', 'data-cp="nom"', 'primary')}${B('Ouvrir Raccourcis', 'data-open-sc')}</div>
+        <ol class="pas">
+        <li>Dans l'app <b>Raccourcis</b>, onglet <b>Raccourcis</b>, touchez <b>+</b> en haut à droite.</li>
+        <li>Touchez le titre <b>Nouveau raccourci</b> en haut de l'écran → <b>Renommer</b>, collez le nom, puis <b>OK</b>.</li>
+        <li>Laissez cet écran ouvert et revenez ici pour l'étape suivante.</li></ol>
+        <p class="small muted just">Le nom doit être exactement « Carnet Céto » : c'est lui que l'app utilise pour lancer le raccourci.</p>`],
+      ['Envoyer la pesée du jour (2 actions)', `<p class="small"><b>Action 1</b></p><ol class="pas">
+        <li>Touchez la barre de recherche en bas, tapez <b>échantillons</b> et choisissez <b>Rechercher des échantillons de santé</b>.</li>
+        <li>Dans le bloc : type <b>Poids</b>. Filtre <b>Date de début</b> · <b>est aujourd'hui</b> (touchez « Ajouter un filtre » s'il n'y est pas).</li>
+        <li><b>Trier par</b> : Date de début · <b>Ordre</b> : le plus récent en premier · activez <b>Limite</b> et laissez <b>1</b>.</li></ol>
+        <p class="small"><b>Action 2</b></p>
+        <div class="row wrap" style="gap:8px;margin-bottom:8px">${B('Copier l\'adresse « pesée »', 'data-cp="p"', 'primary')}</div><ol class="pas">
+        <li>Ajoutez l'action <b>Obtenir le contenu de l'URL</b>.</li>
+        <li>Touchez le champ d'adresse (s'il contient déjà une bulle, touchez-la puis <b>Effacer</b>) et <b>collez</b>.</li>
+        <li>Sans rien taper, touchez au-dessus du clavier la bulle <b>Échantillons de santé</b>. Touchez la bulle insérée et choisissez <b>Valeur</b>.</li></ol>`],
+      ['Envoyer l\'énergie active du jour (3 actions)', `<p class="small"><b>Action 3</b> · de nouveau <b>Rechercher des échantillons de santé</b> : type <b>Énergie active</b>, filtre <b>Date de début · est aujourd'hui</b>, <b>Limite désactivée</b>.</p>
+        <p class="small"><b>Action 4</b> · <b>Calculer les statistiques</b> : choisissez <b>Somme</b>. Le bloc doit indiquer « Somme de Échantillons de santé ».</p>
+        <p class="small"><b>Action 5</b></p>
+        <div class="row wrap" style="gap:8px;margin-bottom:8px">${B('Copier l\'adresse « activité »', 'data-cp="k"', 'primary')}</div><ol class="pas">
+        <li>Ajoutez <b>Obtenir le contenu de l'URL</b>, touchez le champ d'adresse (effacez la bulle éventuelle) et <b>collez</b>.</li>
+        <li>Touchez au-dessus du clavier la bulle <b>Statistiques</b>.</li></ol>`],
+      ['Tester', `<ol class="pas">
+        <li>Dans Raccourcis, touchez <b>▶︎</b> en bas de l'écran. La première fois, l'iPhone demande l'accès à Santé : touchez <b>Autoriser</b> (Poids et Énergie active).</li>
+        <li>Revenez ici : la ligne « Aujourd'hui » en haut de cette fenêtre affiche la pesée et l'énergie active reçues.</li></ol>
+        <div class="row wrap" style="gap:8px">${B('Lancer le raccourci depuis Carnet Céto', 'data-run', 'primary')}</div>
+        <p class="small muted just" style="margin-top:8px">Sans pesée ni séance aujourd'hui, rien ne s'affiche : c'est normal. Pesez-vous ou synchronisez la montre, ouvrez Garmin Connect, puis relancez.</p>`],
+      ['Automatiser', `<ol class="pas">
+        <li>Raccourcis → onglet <b>Automatisation</b> → <b>+</b> (ou « Nouvelle automatisation »).</li>
+        <li>Choisissez <b>App</b> → <b>Choisir</b> → <b>Garmin Connect</b> → OK.</li>
+        <li>Cochez <b>Est fermée</b>, décochez <b>Est ouverte</b>, choisissez <b>Exécuter immédiatement</b> → <b>Suivant</b> → <b>Carnet Céto</b>.</li></ol>
+        <p class="small muted just">Chaque fois que vous quittez Garmin Connect après une pesée ou une séance, les données partent vers Carnet Céto. L'iPhone est alors déverrouillé, condition imposée par Apple pour lire Santé.</p>
+        <label class="field" style="margin-top:8px"><span>Énergie active de la journée</span><select class="input" id="sgj">
+          <option value="budget" ${r.garminJourMode === 'budget' ? 'selected' : ''}>Ajoutée à mon budget calorique</option>
+          <option value="info" ${r.garminJourMode !== 'budget' ? 'selected' : ''}>Affichée seulement</option></select></label>`],
+    ];
+    const [titre, contenu] = etapes[etape];
+    body.innerHTML = `<div class="card sante-etat" style="box-shadow:none;background:var(--card2)">
+        <div class="row between"><b>Aujourd'hui</b><span class="small">${pj || S.garminJours[d] != null ? [pj ? f1(pj.kg) + ' kg' : '', S.garminJours[d] != null ? f0(S.garminJours[d]) + ' kcal actives' : ''].filter(Boolean).join(' · ') : 'rien reçu pour l\'instant'}</span></div>
+        <div class="small muted" style="margin-top:4px">${r.syncCode ? (recu ? 'Dernière réception de Santé : ' + esc(recu) : 'Aucune donnée reçue de Santé pour l\'instant') : 'Code de synchronisation absent : saisissez-le plus bas.'}</div>
+        <div class="row wrap" style="gap:8px;margin-top:10px">${r.santeOk ? B('Importer depuis Santé', 'data-run', 'primary') : ''}${B('Actualiser', 'id="gnow"', r.santeOk ? '' : 'primary')}</div>
       </div>
-      <details class="small" open><summary><b>Mettre en place le raccourci (une seule fois, 5 minutes)</b></summary>
-        <p class="just">Le raccourci lit chaque jour dans l'app Santé votre <b>pesée du jour</b> et votre <b>énergie active du jour</b> (écrites par Garmin Connect), puis les envoie ici.</p>
-        <ol class="just" style="padding-left:18px">
-        <li><b>Garmin Connect</b> → onglet <b>Plus</b> → <b>Paramètres</b> → <b>Applications connectées</b> → <b>Apple Health</b> → bouton <b>Paramètres Apple Health</b> → <b>Accès aux données et appareils</b> → <b>Connect</b> : activez au moins <i>Poids</i> et <i>Énergie active</i>. Revenez ensuite à Carnet Céto par le sélecteur d'apps.</li>
-        <li>Ici, touchez <b>« Copier l'adresse du raccourci »</b>.</li>
-        <li>Ouvrez l'app <b>Raccourcis</b> → <b>+</b> (en haut à droite). Touchez le nom en haut et appelez-le <b>Carnet Céto</b>. Ajoutez ensuite ces 4 actions avec la barre de recherche du bas :
-          <ol style="padding-left:18px;list-style:lower-alpha">
-          <li><b>Rechercher des échantillons de santé</b> : touchez <i>Type</i> → <b>Poids</b>. Touchez <i>Ajouter un filtre</i> → <i>Date de début</i> <b>est aujourd'hui</b>. Activez <i>Limite</i> → <b>1</b>.</li>
-          <li><b>Rechercher des échantillons de santé</b> (une deuxième fois) : <i>Type</i> → <b>Énergie active</b>, filtre <i>Date de début</i> <b>est aujourd'hui</b>, sans limite.</li>
-          <li><b>Calculer les statistiques</b> : <b>Somme</b> de <i>Échantillons de santé</i> (le résultat de l'action b).</li>
-          <li><b>Obtenir le contenu de l'URL</b> : touchez <i>URL</i>, collez l'adresse copiée, puis tapez à la fin <code>&amp;p=</code>. Touchez <i>Variables</i> au-dessus du clavier → <b>Échantillons de santé</b> (celui de l'action a), puis touchez la variable insérée et choisissez <b>Valeur</b>. Tapez ensuite <code>&amp;k=</code> et insérez la variable <b>Statistiques</b>. Laissez la méthode sur <b>GET</b>.</li>
-          </ol>
-          Facultatif : ajoutez <b>Afficher la notification</b> avec <i>Contenu de l'URL</i> pour voir la réponse.</li>
-        <li>Touchez ▶︎ pour tester. La réponse doit être <b>« Carnet Céto a bien reçu : … »</b>. La première fois, l'iPhone demande l'accès à Santé : autorisez <i>Poids</i> et <i>Énergie active</i>.</li>
-        <li>Onglet <b>Automatisation</b> → <b>+</b> → <b>Heure de la journée</b> → <b>21:00</b>, <i>Quotidiennement</i> → <b>Exécuter immédiatement</b> → <i>Suivant</i> → raccourci <b>Carnet Céto</b>. Vous pouvez en créer une seconde à 10:00 pour la pesée du matin.</li>
-        <li>Dans Carnet Céto → <b>Réglages</b> → « Énergie active Garmin de la journée entière » → <b>Ajoutée au budget</b>, pour que votre activité (kettlebell compris) s'ajoute automatiquement à votre budget calorique.</li></ol>
-        <p class="just muted">Garmin Connect n'écrit dans Santé qu'après une synchronisation de la montre ou de la balance avec l'app Garmin : ouvrez-la une fois après la séance ou la pesée. Sans pesée ce jour-là, le raccourci répond « Rien de nouveau » ou n'envoie que l'activité : c'est normal.</p></details>
-      <h3 style="margin:18px 0 8px">Saisie express</h3>
-      <div class="grid-f"><label class="field"><span>Poids du matin (kg)</span><input class="input" inputmode="decimal" id="gw"></label>
+      <p class="small just" style="margin:12px 0">Apple réserve la lecture directe de Santé aux apps de l'App Store. Carnet Céto passe donc par l'app <b>Raccourcis</b> d'Apple, qui lit votre pesée et votre énergie active puis les envoie ici. À installer une seule fois.</p>
+      <div class="card assistant">
+        <div class="row between"><span class="small muted">Étape ${etape + 1} sur ${etapes.length}</span><span class="dots">${etapes.map((_, i) => `<i class="${i === etape ? 'on' : i < etape ? 'ok' : ''}"></i>`).join('')}</span></div>
+        <h3 style="margin:6px 0 10px">${titre}</h3>${contenu}
+        <div class="row between" style="margin-top:14px">${etape ? B('‹ Précédent', 'data-step="-1"', 'ghost') : '<span></span>'}${etape < etapes.length - 1 ? B('C\'est fait, suivant ›', 'data-step="1"', 'primary') : B('Terminer', 'data-fin', 'primary')}</div>
+      </div>
+      <details class="small"><summary><b>En cas de problème</b></summary><ul class="just" style="padding-left:18px">
+        <li><b>Rien n'arrive</b> : ouvrez Garmin Connect pour qu'il synchronise la balance ou la montre avec Santé, puis relancez le raccourci.</li>
+        <li><b>Message « code de synchro refusé »</b> : recopiez les deux adresses depuis les étapes 3 et 4 et collez-les à nouveau dans les actions 2 et 5.</li>
+        <li><b>L'activité arrive mais pas le poids</b> : dans l'action 1, vérifiez le type Poids et l'ordre « le plus récent en premier » ; dans l'action 2, la bulle doit indiquer <i>Valeur</i>.</li>
+        <li><b>Accès à Santé refusé</b> : app Santé → votre photo en haut à droite → rubrique Confidentialité → Apps → <b>Raccourcis</b> → activez Poids et Énergie active.</li></ul></details>
+      <details class="small"><summary><b>Code de synchronisation</b></summary>
+        <label class="field" style="margin-top:8px"><span>Le même sur l'iPhone et l'iPad</span><input class="input" id="gcode" value="${esc(r.syncCode)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details>
+      <details class="small"><summary><b>Autres moyens : saisie express, fichier CSV</b></summary>
+      <div class="grid-f" style="margin-top:10px"><label class="field"><span>Poids du matin (kg)</span><input class="input" inputmode="decimal" id="gw"></label>
       <label class="field"><span>Calories actives de la séance</span><input class="input" inputmode="numeric" id="gk"></label></div>
       <button class="btn block" id="gsave">Enregistrer pour aujourd'hui</button>
-      <h3 style="margin:18px 0 8px">Historique Garmin Connect (CSV)</h3>
-      <p class="small just">Sur connect.garmin.com : Activités → Toutes les activités → « Exporter en CSV ». Date, titre, durée et calories sont reconnus.</p>
-      <label class="btn block ghost" style="text-align:center">Choisir un fichier CSV<input type="file" accept=".csv,text/csv" id="gcsv" hidden></label>`;
+      <p class="small just" style="margin-top:12px">Historique Garmin Connect : sur connect.garmin.com, Activités → Toutes les activités → « Exporter en CSV ». Date, titre, durée et calories sont reconnus.</p>
+      <label class="btn block ghost" style="text-align:center">Choisir un fichier CSV<input type="file" accept=".csv,text/csv" id="gcsv" hidden></label></details>`;
+    const garder = () => { sheetStack[sheetStack.length - 1].keepScroll = true; renderSheet(); };
     const code = $('#gcode', body);
-    code.onchange = () => { R().syncCode = code.value.trim(); save({ noSync: true }); sheetStack[sheetStack.length - 1].keepScroll = true; renderSheet(); };
-    $('#gnow').onclick = async () => { R().syncCode = code.value.trim(); save({ noSync: true }); const m = await syncNow(true); toast(m, 3500); if (sheetStack.length) { sheetStack[sheetStack.length - 1].keepScroll = true; renderSheet(); } };
-    $('#gcopy').onclick = async () => { try { await navigator.clipboard.writeText(shortcutUrl()); toast('Adresse copiée'); } catch (e) { prompt('Copiez cette adresse :', shortcutUrl()); } };
-    $('#gsave').onclick = () => applyGarminText(`poids=${$('#gw').value} kcal_actives=${$('#gk').value} date=${iso()}`, true);
-    $('#gcsv').onchange = async e => { const f = e.target.files[0]; if (f) importCsv(await f.text()); };
+    code.onchange = () => { R().syncCode = code.value.trim(); save({ noSync: true }); garder(); };
+    $('#gnow', body).onclick = async () => { const m = await syncNow(true); toast(m, 3500); if (sheetStack.length) garder(); };
+    const sgj = $('#sgj', body); if (sgj) sgj.onchange = () => { R().garminJourMode = sgj.value; R()._t = Date.now(); save(); render(); };
+    $('#gsave', body).onclick = () => applyGarminText(`poids=${$('#gw', body).value} kcal_actives=${$('#gk', body).value} date=${iso()}`, true);
+    $('#gcsv', body).onchange = async e => { const f = e.target.files[0]; if (f) importCsv(await f.text()); };
+    body.onclick = e => {
+      const st = e.target.closest('[data-step]'); if (st) { R().santeEtape = etape + +st.dataset.step; save({ noSync: true }); sheetStack[sheetStack.length - 1].keepScroll = false; renderSheet(); $('#sheetBody').scrollTop = 0; return; }
+      if (e.target.closest('[data-fin]')) { R().santeOk = true; R().santeEtape = 0; save({ noSync: true }); toast('Connexion à Santé enregistrée'); return garder(); }
+      if (e.target.closest('[data-run]')) { if (!R().syncCode) return toast('Saisissez d\'abord le code de synchronisation.'); return lancerRaccourci(); }
+      if (e.target.closest('[data-open-sc]')) { location.href = 'shortcuts://'; return; }
+      const cp = e.target.closest('[data-cp]');
+      if (cp) {
+        const k = cp.dataset.cp;
+        if (k === 'nom') return copier(RACCOURCI, 'Nom copié : Carnet Céto');
+        if (!R().syncCode) return toast('Saisissez d\'abord le code de synchronisation (en bas de cette fenêtre).');
+        return copier(shortcutUrl() + '&' + k + '=', k === 'p' ? 'Adresse « pesée » copiée' : 'Adresse « activité » copiée');
+      }
+    };
   });
 }
 
@@ -1689,13 +1837,16 @@ function openReglages() {
       <p class="small muted just" style="margin-top:-6px">L'érythritol n'élève pratiquement pas la glycémie ; le maltitol, si. Laissez décoché si vous ne savez pas quel polyol contient le produit.</p>
       <label class="field"><span>Clé API USDA FoodData Central (gratuite)</span><input class="input" id="rkey" value="${esc(r.usdaKey)}" placeholder="DEMO_KEY par défaut" autocomplete="off"></label>
       <p class="small muted just" style="margin-top:-6px">La clé de démonstration est limitée à quelques requêtes par heure. Une clé personnelle s'obtient en une minute sur <a href="https://fdc.nal.usda.gov/api-guide" target="_blank" rel="noopener">fdc.nal.usda.gov/api-guide</a>.</p>
+      <label class="field"><span>Écran affiché à l'ouverture</span><select class="input" id="rouv">
+        <option value="journal" ${r.ouverture !== 'accueil' ? 'selected' : ''}>Journal</option>
+        <option value="accueil" ${r.ouverture === 'accueil' ? 'selected' : ''}>Aujourd'hui (tableau de bord)</option></select></label>
       <label class="field"><span>Énergie active Garmin de la journée entière</span><select class="input" id="rgj">
         <option value="info" ${r.garminJourMode !== 'budget' ? 'selected' : ''}>Affichée seulement (seules les séances s'ajoutent au budget)</option>
         <option value="budget" ${r.garminJourMode === 'budget' ? 'selected' : ''}>Ajoutée au budget (le niveau d'activité hors sport passe alors à × 1)</option></select></label>
       <p class="small muted just" style="margin-top:-6px">L'énergie active de la journée inclut la marche et les pas, déjà couverts par votre niveau d'activité : l'additionner en plus compterait deux fois la même dépense. Le second choix évite ce double compte.</p>
       <button class="btn primary block" id="rs">Enregistrer</button>
       <p class="small muted" style="margin-top:16px">Version ${VERSION} · <button class="link" id="rupd">Rechercher une mise à jour</button></p>`;
-    $('#rs').onclick = () => { r.theme = $('#rt').value; r.deduirePolyols = $('#rpol').checked; r.usdaKey = $('#rkey').value.trim(); r.garminJourMode = $('#rgj').value; r._t = Date.now(); save(); applyTheme(); render(); closeAll(); toast('Réglages enregistrés'); };
+    $('#rs').onclick = () => { r.theme = $('#rt').value; r.deduirePolyols = $('#rpol').checked; r.usdaKey = $('#rkey').value.trim(); r.garminJourMode = $('#rgj').value; r.ouverture = $('#rouv').value; r._t = Date.now(); save(); applyTheme(); render(); closeAll(); toast('Réglages enregistrés'); };
     $('#rupd').onclick = () => { checkUpdate(true); };
   });
 }
@@ -1775,7 +1926,7 @@ async function start() {
   await loadPerso();
   enrichirDonnees();
   if (!S.recents.length && S.journal.length) { rebuildRecents(); save({ noSync: true }); }
-  go('accueil');
+  go(ecranOuverture(), { date: iso() });
   if (!S.onboarded && !S.journal.length) onboarding();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   registerSW();
@@ -1785,6 +1936,11 @@ async function start() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; syncNow(false); } return; }
+  if (attenteSante && Date.now() - attenteSante < 15 * 60000 && R().syncCode) {
+    attenteSante = 0;
+    syncNow(true).then(m => { toast(m, 3500); if (!$('#sheet').hidden && sheetStack.length) { sheetStack[sheetStack.length - 1].keepScroll = true; renderSheet(); } else render(); });
+    return;
+  }
   if (majPrete && $('#sheet').hidden) return location.reload();
   if (Date.now() - lastUpdCheck > 30 * 60000) checkUpdate(false);
   if (R().syncCode && Date.now() - lastPull > 60000) syncNow(false); else if (current.view === 'accueil') render();
