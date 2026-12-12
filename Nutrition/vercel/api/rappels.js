@@ -68,6 +68,15 @@ function paris(date = new Date()) {
   }).formatToParts(date).map((x) => [x.type, x.value]));
   return { d: `${p.year}-${p.month}-${p.day}`, h: Number(p.hour), m: Number(p.minute) };
 }
+/* « AAAA-MM-JJTHH:MM » saisi à l'heure de Paris → instant (ms). */
+function parisVersMs(s) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return NaN;
+  const naif = Date.parse(s.slice(0, 16) + ':00Z');
+  if (!Number.isFinite(naif)) return NaN;
+  const p = paris(new Date(naif));
+  const vu = Date.parse(`${p.d}T${String(p.h).padStart(2, '0')}:${String(p.m).padStart(2, '0')}:00Z`);
+  return naif - (vu - naif);
+}
 function heuresValides(h) {
   const out = { ...DEFAUT };
   for (const k of Object.keys(REPAS)) {
@@ -116,8 +125,13 @@ async function tick() {
   if (!dus.length) return json({ ok: true, d, h, dus: [] });
   const etat = await readDoc('etat');
   const notes = new Set((etat?.journal || []).filter((e) => e.d === d).map((e) => e.repas));
-  // pas de rappel pendant un jeûne en cours (commencé depuis moins de 8 jours, pour ignorer un chrono oublié)
-  const enJeune = (etat?.jeunes || []).some((j) => j && !j.fin && Date.now() - Date.parse(j.debut) < 8 * 864e5);
+  // pas de rappel pendant un jeûne en cours : déjà commencé, et depuis moins de 8 jours (pour ignorer un chrono oublié)
+  const now = Date.now();
+  const enJeune = (Array.isArray(etat?.jeunes) ? etat.jeunes : []).some((j) => {
+    if (!j || typeof j !== 'object' || j.fin || typeof j.debut !== 'string') return false;
+    const ms = parisVersMs(j.debut);
+    return Number.isFinite(ms) && ms <= now + 60000 && now - ms < 8 * 864e5;
+  });
   const cles = await vapid();
   const res = [];
   for (const r of dus) {

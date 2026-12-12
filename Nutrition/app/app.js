@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -130,7 +130,7 @@ function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { 
 const SYNCED = ['journal', 'poids', 'exercices', 'cetones', 'jeunes', 'mesAliments', 'repas'];
 function stamp() {
   const now = Date.now();
-  for (const k of SYNCED) for (const x of S[k]) { if (!x.id) x.id = k.slice(0, 2) + '-' + (x.d || '') + '-' + hash(JSON.stringify(x)); if (!x.t) x.t = now; }
+  for (const k of SYNCED) for (const x of S[k]) { if (!x || typeof x !== 'object') continue; if (!x.id) x.id = k.slice(0, 2) + '-' + (x.d || '') + '-' + hash(JSON.stringify(x)); if (!x.t) x.t = now; }
 }
 /* Supprime un élément et propose « Annuler » pendant 5 s (rétabli sous un nouvel identifiant pour la synchro). */
 function supprimerAvecAnnulation(kind, id, label) {
@@ -248,6 +248,7 @@ function dayGoal(d) {
 }
 function streak() {
   const days = new Set(S.journal.map(e => e.d));
+  for (const j of S.jeunes) if (jValide(j)) { let d = iso(dtDate(j.debut)); const e = iso(j.fin ? dtDate(j.fin) : new Date()); while (d <= e) { days.add(d); d = addDays(d, 1); } }
   let d = iso(); if (!days.has(d)) d = addDays(d, -1);
   let n = 0; while (days.has(d)) { n++; d = addDays(d, -1); }
   return n;
@@ -1488,129 +1489,193 @@ function openCetone(k) {
 /* Repères par durée : sources vérifiées (liens affichés dans la feuille). Euthyral = lévothyroxine 100 µg + liothyronine 20 µg. */
 const JEUNE_REFS = {
   rcp: ['RCP Euthyral (ANSM)', 'https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0366836.htm'],
-  notice: ['Notice Euthyral (Vidal)', 'https://www.vidal.fr/medicaments/vidal-famille/medicament-beuthy01-EUTHYRAL.html'],
-  interactions: ['Revue systématique 2021 : lévothyroxine, aliments et compléments', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8002057/'],
-  anton: ['Anton et al., Obesity 2018 : la bascule métabolique', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5783752'],
-  t3: ['Étude 1976 : jeûne de 60 h et hormones thyroïdiennes', 'https://pubmed.ncbi.nlm.nih.gov/1246209/'],
+  notice: ['Fiche Euthyral (Vidal)', 'https://www.vidal.fr/medicaments/vidal-famille/medicament-beuthy01-EUTHYRAL.html'],
+  interactions: ['Wiesner et al., Pharmaceuticals 2021 : lévothyroxine, aliments et compléments', 'https://doi.org/10.3390/ph14030206'],
+  anton: ['Anton et al., Obesity 2018 : la bascule métabolique', 'https://doi.org/10.1002/oby.22065'],
+  t3: ['Merimee et Fineberg, Metabolism 1976 : jeûne de 60 h et hormones thyroïdiennes', 'https://doi.org/10.1016/0026-0495(76)90162-1'],
+  rt3: ['Vagenakis et al., JCEM 1975 : jeûne total, T3 et T3 reverse, y compris sous T4', 'https://doi.org/10.1210/jcem-41-1-191'],
   gh: ['Hartman et al., JCEM 1992 : hormone de croissance pendant 2 jours de jeûne', 'https://academic.oup.com/jcem/article/74/4/757/2654789'],
-  autophagie: ['Bagherniya et al., Ageing Res Rev 2018 : jeûne et autophagie', 'https://pubmed.ncbi.nlm.nih.gov/30172870/'],
-  buchinger: ['Wilhelmi de Toledo et al., PLoS One 2019 : 1 422 jeûnes de 4 à 21 jours', 'https://pubmed.ncbi.nlm.nih.gov/30601864/'],
+  autophagie: ['Bagherniya et al., Ageing Res Rev 2018 : jeûne et autophagie', 'https://doi.org/10.1016/j.arr.2018.08.004'],
+  buchinger: ['Wilhelmi de Toledo et al., PLoS One 2019 : 1 422 jeûnes de 4 à 21 jours', 'https://doi.org/10.1371/journal.pone.0209353'],
   nice: ['NICE CG32 : risque de syndrome de renutrition', 'https://www.nice.org.uk/guidance/cg32/chapter/recommendations'],
-  ramadan: ['Essai randomisé 2023 : lévothyroxine pendant le ramadan', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9937748/'],
+  ramadan: ['Mahzari et al., Int J Endocrinol 2023 : lévothyroxine pendant le ramadan', 'https://doi.org/10.1155/2023/2565031'],
 };
 const jref = k => `<a href="${JEUNE_REFS[k][1]}" target="_blank" rel="noopener">${JEUNE_REFS[k][0].split(' : ')[0]}</a>`;
 const JEUNE_PHASES = [
   { de: 0, a: 12, nom: 'Jeûne de nuit', bien: [
     "L'organisme termine la digestion du dernier repas puis puise dans le glycogène du foie ; l'insuline redescend. C'est l'équivalent d'une nuit de sommeil."],
     vig: [
-    `Prenez Euthyral le matin à l'heure habituelle, avec un grand verre d'eau : l'eau ne rompt pas le jeûne, et la prise à jeun est celle que prévoit la notice (${jref('rcp')}).`,
-    `Attendez 30 à 60 minutes avant un café noir ou un thé : le café réduit l'absorption de la lévothyroxine (${jref('interactions')}).`] },
+    `Prenez Euthyral le matin à l'heure habituelle, à jeun, avec un demi-verre d'eau, au moins une demi-heure avant le premier repas (${jref('rcp')}). L'eau ne rompt pas le jeûne.`,
+    `Attendez idéalement 1 heure, et au moins 30 minutes, avant un café : il réduit l'absorption de la lévothyroxine (${jref('interactions')}). Par prudence, appliquez la même règle au thé.`] },
   { de: 12, a: 16, nom: 'Bascule métabolique', bien: [
-    `Au-delà d'environ 12 heures, le glycogène du foie s'épuise : l'organisme utilise davantage les graisses et produit des corps cétoniques (${jref('anton')}). En cétose déjà installée, la bascule est plus rapide et la faim souvent plus discrète.`],
+    `Au-delà d'environ 12 heures, le glycogène du foie s'épuise : l'organisme utilise davantage les graisses et produit des corps cétoniques (${jref('anton')}).`],
     vig: [
-    `Buvez régulièrement. Gardez au moins 2 heures d'écart entre Euthyral et un complément de calcium ou de fer, ou un antiacide (${jref('notice')}). Par prudence, appliquez le même écart aux compléments d'électrolytes riches en magnésium.`] },
+    `Buvez régulièrement. Gardez si possible plus de 2 heures d'écart entre Euthyral et un complément de calcium ou de fer, un antiacide ou un pansement digestif (${jref('notice')}). Par prudence, appliquez le même écart aux compléments d'électrolytes riches en magnésium.`] },
   { de: 16, a: 24, nom: 'Cétose de jeûne', bien: [
     "Les cétones continuent de monter et l'insuline reste basse. Ce format (16:8, 18:6, un repas par jour) aide surtout à espacer les prises alimentaires.",
-    `L'« autophagie » souvent annoncée dès 16 heures est démontrée surtout chez l'animal : chez l'humain, aucune durée seuil n'est établie (${jref('autophagie')}).`],
+    `L'« autophagie » souvent annoncée dès 16 heures a surtout été démontrée chez l'animal ; la revue citée repose principalement sur des études animales, et aucune durée seuil n'est établie chez l'humain (${jref('autophagie')}).`],
     vig: [
     "Avec une fenêtre de repas plus courte, atteignez quand même votre objectif de protéines pour préserver la masse maigre, d'autant plus en déficit calorique.",
-    "Maux de tête, fatigue ou crampes traduisent souvent un manque d'eau ou de sel : un verre d'eau avec une pincée de sel suffit souvent."] },
+    "Maux de tête, fatigue ou crampes traduisent souvent un manque d'eau ou de sel : un verre d'eau avec une pincée de sel suffit généralement, sauf hypertension ou régime sans sel prescrit."] },
   { de: 24, a: 48, nom: "Jeûne d'un à deux jours", bien: [
-    `La sécrétion d'hormone de croissance augmente nettement (environ cinq fois plus au deuxième jour), ce qui aide à préserver les muscles (${jref('gh')}). La cétose devient marquée.`],
+    `La production d'hormone de croissance est multipliée par cinq environ au deuxième jour, dans une étude menée chez 9 hommes de poids normal (${jref('gh')}). La cétose devient marquée.`],
     vig: [
-    `Dès 24 heures, la T3 fabriquée par l'organisme baisse, car la conversion de la T4 en T3 ralentit (${jref('t3')}) : c'est une réaction normale d'économie d'énergie, réversible à la reprise alimentaire. Euthyral apporte de la T3 directement : gardez la même dose à la même heure, sans l'ajuster vous-même.`,
-    "Évitez l'effort intense. Interrompez le jeûne en cas de palpitations, de malaise, de vertiges marqués ou de grande faiblesse."] },
+    `Au fil d'un jeûne de 2 à 3 jours, la T3 fabriquée par l'organisme baisse nettement (de 24 à 55 % à 60 heures), car la conversion de la T4 en T3 ralentit (${jref('t3')}). C'est une réaction d'économie d'énergie, qui se corrige à la reprise alimentaire (${jref('rt3')}). Euthyral apporte de la T3 directement : gardez la même dose à la même heure, sans l'ajuster vous-même.`,
+    "Évitez l'effort intense, et ne conduisez pas en cas de vertiges. Interrompez le jeûne en cas de palpitations, de malaise, de vertiges marqués ou de grande faiblesse."] },
   { de: 48, a: 72, nom: 'Jeûne prolongé', bien: [
-    `Cétose profonde. Dans les études de jeûne encadré, le poids, le tour de taille et la tension artérielle diminuent (${jref('buchinger')}).`],
+    "Cétose profonde. Au-delà de 48 heures, les bénéfices propres au jeûne à l'eau sont peu étudiés chez l'humain ; les études disponibles portent surtout sur des jeûnes encadrés en clinique."],
     vig: [
     "Avec un traitement thyroïdien, demandez l'avis de votre médecin avant de dépasser 48 heures.",
-    `Si une prise de sang thyroïdienne est prévue, signalez votre jeûne au médecin : il fait baisser la T3 et monter la T3 reverse (${jref('t3')}).`,
+    `Si une prise de sang thyroïdienne est prévue, signalez votre jeûne au médecin : il fait baisser la T3 (${jref('t3')}) et monter la T3 reverse, y compris chez des personnes traitées par T4 (${jref('rt3')}).`,
     "Surveillez les signes de manque de sel, de potassium ou de magnésium : crampes, palpitations, vertiges."] },
   { de: 72, a: Infinity, nom: 'Au-delà de 3 jours', bien: [
-    `Des jeûnes de 4 à 21 jours, menés en clinique sous surveillance médicale, ont été bien tolérés (effets indésirables chez moins de 1 % des participants), dans une étude conduite par la clinique qui les propose (${jref('buchinger')}).`],
+    `Des jeûnes modifiés à 200 à 250 kcal par jour (jus, bouillons), de 4 à 21 jours, menés en clinique sous surveillance médicale, ont été bien tolérés (effets indésirables chez moins de 1 % des participants), dans une étude observationnelle conduite par la clinique qui les propose (${jref('buchinger')}).`],
     vig: [
     "Uniquement sous suivi médical, a fortiori avec Euthyral.",
-    `Après plus de 5 jours sans apport, la reprise doit être progressive : le syndrome de renutrition (chute du phosphore, du potassium et du magnésium) est un risque reconnu (${jref('nice')}).`] },
+    `Après plus de 5 jours sans apport, la reprise doit être progressive : le syndrome de renutrition (chute du phosphore, du potassium et du magnésium) est un risque reconnu, surtout associé à une maigreur ou à une perte de poids importante (${jref('nice')}).`] },
 ];
 const JEUNE_OBJECTIFS = [12, 14, 16, 18, 20, 24, 36, 48, 72];
 const dtLocal = (d = new Date()) => `${iso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const dtDate = s => new Date(s);
-function jeuneEnCours() { return S.jeunes.filter(j => !j.fin).sort((a, b) => b.debut.localeCompare(a.debut))[0] || null; }
-function jeunesTermines() { return S.jeunes.filter(j => j.fin).sort((a, b) => b.debut.localeCompare(a.debut)); }
+const dtOk = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && !isNaN(dtDate(s));
+const jValide = j => j && typeof j.id === 'string' && dtOk(j.debut) && (!j.fin || dtOk(j.fin));
+function jeuneEnCours() { return S.jeunes.filter(j => jValide(j) && !j.fin).sort((a, b) => b.debut.localeCompare(a.debut))[0] || null; }
+function jeunesTermines() { return S.jeunes.filter(j => jValide(j) && j.fin).sort((a, b) => b.debut.localeCompare(a.debut)); }
 function jeuneHeures(j) { return Math.max(0, ((j.fin ? dtDate(j.fin) : new Date()) - dtDate(j.debut)) / 36e5); }
 function dureeTxt(h) {
-  const m = Math.floor(h * 60), H = Math.floor(m / 60);
+  const m = Math.floor((h || 0) * 60), H = Math.floor(m / 60);
   return H >= 48 ? `${Math.floor(H / 24)} j ${H % 24} h` : `${H} h ${String(m % 60).padStart(2, '0')}`;
 }
-function phaseJeune(h) { return JEUNE_PHASES.filter(p => h >= p.de).pop(); }
+function phaseJeune(h) { return JEUNE_PHASES.filter(p => h >= p.de).pop() || JEUNE_PHASES[0]; }
 const heureTxt = s => dtDate(s).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-function finPrevue(j) { return j.objectif ? new Date(dtDate(j.debut).getTime() + j.objectif * 36e5) : null; }
+const hm = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function finPrevue(j) { return +j.objectif > 0 ? new Date(dtDate(j.debut).getTime() + j.objectif * 36e5) : null; }
+function finLabel(j) {
+  const fp = finPrevue(j); if (!fp) return '';
+  if (fp <= new Date()) return 'objectif atteint';
+  return iso(fp) !== iso() ? 'fin le ' + shortDate(iso(fp)) : 'fin prévue';
+}
+/* Remet les jeûnes en ordre après une synchro ou un import : entrées illisibles écartées,
+   un seul jeûne en cours (les plus anciens sont clos au début du suivant). Renvoie true si quelque chose a changé. */
+function normaliserJeunes() {
+  if (!Array.isArray(S.jeunes)) { S.jeunes = []; return true; }
+  let ch = false;
+  const ok = S.jeunes.filter(jValide);
+  if (ok.length !== S.jeunes.length) { S.jeunes = ok; ch = true; }
+  for (const j of S.jeunes) { const o = +j.objectif > 0 ? Math.min(+j.objectif, 720) : null; if (j.objectif !== o) { j.objectif = o; ch = true; } }
+  const ouverts = S.jeunes.filter(j => !j.fin).sort((a, b) => a.debut.localeCompare(b.debut));
+  for (let i = 0; i < ouverts.length - 1; i++) {
+    const nxt = ouverts[i + 1].debut;
+    ouverts[i].fin = nxt > ouverts[i].debut ? nxt : dtLocal(new Date(dtDate(ouverts[i].debut).getTime() + 60000));
+    ouverts[i].t = Date.now(); ch = true;
+  }
+  return ch;
+}
+/* Fusion des jeûnes : la version la plus récente l'emporte, mais une fin connue ne se perd pas
+   (sauf si le jeûne a été rouvert volontairement après cette fin). */
+function mergeJeunes(a, b, tomb) {
+  const m = new Map();
+  for (const x of a || []) if (x && x.id) m.set(x.id, x);
+  for (const x of b || []) {
+    if (!x || !x.id) continue;
+    const o = m.get(x.id);
+    if (!o) { m.set(x.id, x); continue; }
+    const [win, lose] = (x.t || 0) > (o.t || 0) ? [x, o] : [o, x];
+    const res = { ...win };
+    if (!res.fin && lose.fin && !((res.rouvert || 0) > (lose.t || 0))) res.fin = lose.fin;
+    m.set(x.id, res);
+  }
+  return [...m.values()].filter(x => !tomb[x.id]);
+}
 
 function cardJeune() {
   const j = jeuneEnCours();
   if (j) {
-    const h = jeuneHeures(j), ph = phaseJeune(h), fp = finPrevue(j);
+    const h = jeuneHeures(j), ph = phaseJeune(h), fp = finPrevue(j), id = esc(j.id);
     return `<div class="card"><h3>Jeûne en cours <button class="link" data-act="jeune">Repères</button></h3>
-      <div class="kpis"><div><b data-jchrono="${j.id}">${dureeTxt(h)}</b><small>écoulées</small></div><div><b>${j.objectif ? j.objectif + ' h' : '—'}</b><small>objectif</small></div><div><b>${fp ? fp.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</b><small>${fp && iso(fp) !== iso() ? 'fin le ' + shortDate(iso(fp)) : 'fin prévue'}</small></div></div>
-      ${j.objectif ? `<div class="progress-goal"><span data-jbar="${j.id}" style="width:${clamp(h / j.objectif * 100, 0, 100)}%"></span></div>` : ''}
-      <p class="small muted" style="margin:6px 0 10px">Phase : <b>${ph.nom}</b> · depuis ${heureTxt(j.debut)}</p>
+      <div class="kpis"><div><b data-jchrono="${id}">${dureeTxt(h)}</b><small>écoulées</small></div><div><b>${fp ? f0(j.objectif) + ' h' : '—'}</b><small>objectif</small></div><div><b>${fp ? hm(fp) : '—'}</b><small data-jfin="${id}">${finLabel(j) || 'fin prévue'}</small></div></div>
+      ${fp ? `<div class="progress-goal" role="progressbar" aria-label="Progression vers l'objectif" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${f0(clamp(h / j.objectif * 100, 0, 100))}"><span data-jbar="${id}" style="width:${clamp(h / j.objectif * 100, 0, 100)}%"></span></div>` : ''}
+      <p class="small muted" style="margin:6px 0 10px">Phase : <b data-jphase="${id}">${ph.nom}</b> · depuis ${heureTxt(j.debut)}</p>
+      <p class="note warn small" data-j48="${id}" ${h >= 48 ? '' : 'hidden'}>Plus de 48 heures : avec Euthyral, poursuivez seulement avec l'accord de votre médecin.</p>
       <div class="row wrap" style="gap:8px"><button class="btn small primary" data-act="jfin">Terminer le jeûne</button><button class="btn small ghost" data-act="jeune">Repères et Euthyral</button></div></div>`;
   }
   const last = jeunesTermines()[0];
   return `<div class="card"><h3>Jeûne <button class="link" data-act="jeune">+ Commencer</button></h3>
     ${last ? `<div class="row between"><span>Dernier jeûne (${shortDate(iso(dtDate(last.fin)))})</span><b>${dureeTxt(jeuneHeures(last))}</b></div>` : '<p class="muted small" style="margin:0">Aucun jeûne noté. Démarrez le chrono à la fin de votre dernier repas.</p>'}</div>`;
 }
-/* rafraîchit les chronos affichés (carte et feuille) */
+/* rafraîchit chrono, barre, phase et libellés affichés (carte et feuille) */
 function majChronos() {
-  $$('[data-jchrono]').forEach(el => { const j = S.jeunes.find(x => x.id === el.dataset.jchrono); if (j) el.textContent = dureeTxt(jeuneHeures(j)); });
-  $$('[data-jbar]').forEach(el => { const j = S.jeunes.find(x => x.id === el.dataset.jbar); if (j?.objectif) el.style.width = clamp(jeuneHeures(j) / j.objectif * 100, 0, 100) + '%'; });
+  const trouver = el => S.jeunes.find(x => x.id === (el.dataset.jchrono || el.dataset.jbar || el.dataset.jphase || el.dataset.jfin || el.dataset.j48));
+  $$('[data-jchrono]').forEach(el => { const j = trouver(el); if (j) el.textContent = dureeTxt(jeuneHeures(j)); });
+  $$('[data-jbar]').forEach(el => { const j = trouver(el); if (j && +j.objectif > 0) { const p = clamp(jeuneHeures(j) / j.objectif * 100, 0, 100); el.style.width = p + '%'; el.parentElement.setAttribute('aria-valuenow', f0(p)); } });
+  $$('[data-jphase]').forEach(el => { const j = trouver(el); if (j) el.textContent = phaseJeune(jeuneHeures(j)).nom; });
+  $$('[data-jfin]').forEach(el => { const j = trouver(el); if (j) el.textContent = finLabel(j) || 'fin prévue'; });
+  $$('[data-j48]').forEach(el => { const j = trouver(el); if (j) el.hidden = jeuneHeures(j) < 48; });
 }
 setInterval(majChronos, 30000);
 
 function finirJeune(j = jeuneEnCours()) {
   if (!j) return;
-  j.fin = dtLocal(); j.t = Date.now();
+  const now = dtLocal();
+  j.fin = now > j.debut ? now : dtLocal(new Date(dtDate(j.debut).getTime() + 60000)); j.t = Date.now();
   const h = jeuneHeures(j);
   save(); rerender();
-  toast(h >= 48 ? `Jeûne de ${dureeTxt(h)} terminé. Reprenez l'alimentation progressivement, en petites quantités.` : `Jeûne de ${dureeTxt(h)} enregistré${j.objectif && h >= j.objectif ? ' : objectif atteint' : ''}.`, 4500);
+  const msg = h >= 48 ? `Jeûne de ${dureeTxt(h)} terminé. Reprenez l'alimentation progressivement, en petites quantités, en gardant l'écart habituel avec Euthyral.` : `Jeûne de ${dureeTxt(h)} enregistré${+j.objectif > 0 && h >= j.objectif ? ' : objectif atteint' : ''}.`;
+  toastAction(msg, 'Annuler', () => {
+    if (S.jeunes.some(x => x !== j && !x.fin && jValide(x))) return toast('Un autre jeûne est déjà en cours.');
+    j.fin = null; j.t = j.rouvert = Date.now(); save(); rerender(); toast('Jeûne repris');
+  }, 6000);
 }
 
 function openJeune() {
   openSheet('Jeûne', body => {
     const j = jeuneEnCours(), h = j ? jeuneHeures(j) : 0, cur = j ? phaseJeune(h) : null;
     let obj = j?.objectif || R().jeuneObjectif || 16;
-    const hist = jeunesTermines();
-    body.innerHTML = `${j ? `<div class="card"><div class="kpis"><div><b data-jchrono="${j.id}">${dureeTxt(h)}</b><small>écoulées</small></div><div><b>${j.objectif ? j.objectif + ' h' : '—'}</b><small>objectif</small></div><div><b>${finPrevue(j) ? finPrevue(j).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</b><small>${finPrevue(j) && iso(finPrevue(j)) !== iso() ? 'fin le ' + shortDate(iso(finPrevue(j))) : 'fin prévue'}</small></div></div>
-        ${j.objectif ? `<div class="progress-goal"><span data-jbar="${j.id}" style="width:${clamp(h / j.objectif * 100, 0, 100)}%"></span></div>` : ''}
-        <p class="small muted" style="margin:6px 0 10px">Phase : <b>${cur.nom}</b> · commencé ${heureTxt(j.debut)}</p>
-        <div class="row wrap" style="gap:8px"><button class="btn primary" id="jstop">Terminer maintenant</button><button class="btn ghost" data-jedit="${j.id}">Modifier</button></div></div>`
+    const hist = jeunesTermines(), fp = j ? finPrevue(j) : null, id = j ? esc(j.id) : '';
+    const avert48 = '<p class="note warn small" id="jo48">Objectif de 48 heures ou plus : avec Euthyral, demandez d\'abord l\'avis de votre médecin.</p>';
+    body.innerHTML = `${j ? `<div class="card"><div class="kpis"><div><b data-jchrono="${id}">${dureeTxt(h)}</b><small>écoulées</small></div><div><b>${fp ? f0(j.objectif) + ' h' : '—'}</b><small>objectif</small></div><div><b>${fp ? hm(fp) : '—'}</b><small data-jfin="${id}">${finLabel(j) || 'fin prévue'}</small></div></div>
+        ${fp ? `<div class="progress-goal" role="progressbar" aria-label="Progression vers l'objectif" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${f0(clamp(h / j.objectif * 100, 0, 100))}"><span data-jbar="${id}" style="width:${clamp(h / j.objectif * 100, 0, 100)}%"></span></div>` : ''}
+        <p class="small muted" style="margin:6px 0 10px">Phase : <b data-jphase="${id}">${cur.nom}</b> · commencé ${heureTxt(j.debut)}</p>
+        <p class="note warn small" data-j48="${id}" ${h >= 48 ? '' : 'hidden'}>Plus de 48 heures : avec Euthyral, poursuivez seulement avec l'accord de votre médecin.</p>
+        <div class="row wrap" style="gap:8px"><button class="btn primary" id="jstop">Terminer maintenant</button><button class="btn ghost" data-jedit="${id}">Modifier</button></div></div>`
       : `<div class="card"><h3 style="margin-bottom:10px">Commencer un jeûne</h3>
-        <label class="field"><span>Début (fin du dernier repas)</span><input class="input" type="datetime-local" id="jdeb" value="${dtLocal()}"></label>
+        <label class="field"><span>Début (fin du dernier repas)</span><input class="input" type="datetime-local" id="jdeb" value="${dtLocal()}" max="${dtLocal()}"></label>
         <span class="small muted" style="font-weight:600">Objectif</span>
-        <div class="chips" style="margin:6px 0 12px">${JEUNE_OBJECTIFS.map(v => `<button class="chip ${v === obj ? 'on' : ''}" data-jo="${v}">${v} h</button>`).join('')}</div>
+        <div class="chips" style="margin:6px 0 12px;flex-wrap:wrap">${JEUNE_OBJECTIFS.map(v => `<button class="chip ${v === obj ? 'on' : ''}" data-jo="${v}" aria-pressed="${v === obj}">${v} h</button>`).join('')}</div>
+        <div id="jo48w">${obj >= 48 ? avert48 : ''}</div>
         <label class="field"><span>Note (facultatif)</span><input class="input" id="jnote" placeholder="Contexte, ressenti…"></label>
         <button class="btn primary block" id="jgo">Démarrer le chrono</button></div>`}
       <h3 style="margin:16px 0 6px">Repères selon la durée, avec Euthyral</h3>
-      <div class="note warn just">Ces repères sont informatifs et ne remplacent pas l'avis de votre médecin ou de votre pharmacien. Ne modifiez jamais la dose ni l'heure de prise d'Euthyral sans leur accord. Jeûne de plus de 24 heures déconseillé sans avis médical en cas de grossesse, d'allaitement, de diabète traité, de maigreur ou d'antécédent de trouble du comportement alimentaire.</div>
+      <div class="note warn just">Ces repères sont informatifs et ne remplacent pas l'avis de votre médecin ou de votre pharmacien. Ne modifiez jamais la dose ni l'heure de prise d'Euthyral sans leur accord. Un jeûne de plus de 24 heures est déconseillé sans avis médical en cas de grossesse, d'allaitement, de maigreur, d'antécédent de trouble du comportement alimentaire, de goutte ou de traitement contre l'hypertension ; en cas de diabète traité, tout jeûne demande l'avis du médecin.</div>
+      <div class="note alert just">Douleur dans la poitrine pendant un jeûne : appelez le 15. Palpitations, insomnie, sueurs, tremblements ou diarrhée qui persistent après la reprise alimentaire : contactez votre médecin, ce peuvent être des signes de surdosage d'Euthyral (${jref('notice')}).</div>
       ${JEUNE_PHASES.map(p => `<details class="tip small just jphase ${cur === p ? 'cur' : ''}" ${cur === p ? 'open' : ''}><summary><b>${p.a === Infinity ? '72 h et plus' : `${p.de} à ${p.a} h`} · ${p.nom}${cur === p ? ' · en cours' : ''}</b></summary>
         <p class="jl"><b>Ce qui se passe, bienfaits</b></p>${p.bien.map(x => `<p>${x}</p>`).join('')}
         <p class="jl"><b>Vigilance avec Euthyral</b></p>${p.vig.map(x => `<p>${x}</p>`).join('')}</details>`).join('')}
+      <details class="tip small just"><summary><b>Rompre le jeûne le matin</b></summary>
+        <p>Le jour où vous reprenez l'alimentation le matin, gardez le même écart entre Euthyral et le repas de reprise : au moins une demi-heure, idéalement 1 heure (${jref('rcp')}, ${jref('interactions')}).</p></details>
       <details class="tip small just"><summary><b>Jeûnes répétés et contrôle de la TSH</b></summary>
-        <p>Chez les personnes traitées qui jeûnent chaque jour pendant un mois (ramadan), la TSH remonte souvent, quel que soit l'horaire de prise (${jref('ramadan')}). Si vous adoptez un rythme régulier, par exemple 16:8 tous les jours, un contrôle de la TSH 6 à 8 semaines plus tard est raisonnable, à voir avec votre médecin : c'est le délai que prévoit la notice pour adapter la dose (${jref('rcp')}).</p></details>
+        <p>Pendant le ramadan, des études ont observé en moyenne une hausse modérée de la TSH, surtout liée au déplacement de la prise au soir et à l'observance (${jref('ramadan')}). Avec une prise matinale inchangée, la situation est différente. Si vous adoptez un rythme régulier, par exemple 16:8 tous les jours, un contrôle de la TSH 6 à 8 semaines plus tard est raisonnable, à voir avec votre médecin : c'est le délai que prévoit le RCP pour adapter la dose (${jref('rcp')}).</p></details>
       <h3 style="margin:16px 0 6px">Historique</h3>
-      ${hist.length ? `<div class="card meal">${hist.slice(0, 40).map(x => { const hh = jeuneHeures(x); return `<button class="item" data-jedit="${x.id}"><span class="t"><b>${heureTxt(x.debut)}</b><span>${phaseJeune(hh).nom}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="r num">${dureeTxt(hh)}<small>${x.objectif ? (hh >= x.objectif ? '✓ ' : '') + 'objectif ' + x.objectif + ' h' : ''}</small></span></button>`; }).join('')}</div>`
+      ${hist.length ? `<div class="card meal">${hist.slice(0, 40).map(x => { const hh = jeuneHeures(x); return `<button class="item" data-jedit="${esc(x.id)}"><span class="t"><b>${heureTxt(x.debut)}</b><span>${phaseJeune(hh).nom}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="r num">${dureeTxt(hh)}<small>${+x.objectif > 0 ? (hh >= x.objectif ? '✓ ' : '') + 'objectif ' + f0(x.objectif) + ' h' : ''}</small></span></button>`; }).join('')}</div>`
         : '<p class="muted small">Les jeûnes terminés apparaîtront ici.</p>'}
       ${hist.length >= 2 ? `<p class="small muted">${hist.length} jeûnes · durée moyenne ${dureeTxt(hist.reduce((a, x) => a + jeuneHeures(x), 0) / hist.length)} · plus long ${dureeTxt(Math.max(...hist.map(jeuneHeures)))}</p>` : ''}
       <details class="tip small"><summary><b>Sources</b></summary><ul class="just" style="padding-left:18px">${Object.values(JEUNE_REFS).map(([l, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join('')}</ul></details>`;
     body.onclick = e => {
       const o = e.target.closest('[data-jo]');
-      if (o) { obj = +o.dataset.jo; $$('[data-jo]', body).forEach(c => c.classList.toggle('on', c === o)); return; }
+      if (o) {
+        obj = +o.dataset.jo;
+        $$('[data-jo]', body).forEach(c => { c.classList.toggle('on', c === o); c.setAttribute('aria-pressed', c === o); });
+        $('#jo48w', body).innerHTML = obj >= 48 ? avert48 : '';
+        return;
+      }
       const ed = e.target.closest('[data-jedit]');
       if (ed) return openJeuneEdit(S.jeunes.find(x => x.id === ed.dataset.jedit));
       if (e.target.closest('#jstop')) { finirJeune(j); return; }
       if (e.target.closest('#jgo')) {
         const deb = $('#jdeb', body).value || dtLocal();
+        if (!dtOk(deb)) return toast('Date de début invalide.');
         if (dtDate(deb) > new Date(Date.now() + 60000)) return toast('Le début ne peut pas être dans le futur.');
+        if (jeuneEnCours()) return toast('Un jeûne est déjà en cours.');
         R().jeuneObjectif = obj;
         S.jeunes.push({ id: uid(), d: deb.slice(0, 10), debut: deb, fin: null, objectif: obj, note: $('#jnote', body).value.trim(), t: Date.now() });
         save(); rerender(); toast(`Jeûne démarré · objectif ${obj} h`);
@@ -1622,17 +1687,23 @@ function openJeune() {
 function openJeuneEdit(j) {
   if (!j) return;
   openSheet('Modifier le jeûne', body => {
-    body.innerHTML = `<label class="field"><span>Début</span><input class="input" type="datetime-local" id="jed" value="${j.debut}"></label>
-      <label class="field"><span>Fin (vide si en cours)</span><input class="input" type="datetime-local" id="jef" value="${j.fin || ''}"></label>
-      <label class="field"><span>Objectif</span><select class="input" id="jeo"><option value="">Aucun</option>${JEUNE_OBJECTIFS.map(v => `<option value="${v}" ${v === j.objectif ? 'selected' : ''}>${v} h</option>`).join('')}</select></label>
+    const mx = dtLocal();
+    body.innerHTML = `<label class="field"><span>Début</span><input class="input" type="datetime-local" id="jed" value="${esc(j.debut)}" max="${mx}"></label>
+      <label class="field"><span>Fin (vide si en cours)</span><input class="input" type="datetime-local" id="jef" value="${esc(j.fin || '')}" max="${mx}"></label>
+      <label class="field"><span>Objectif</span><select class="input" id="jeo"><option value="">Aucun</option>${JEUNE_OBJECTIFS.map(v => `<option value="${v}" ${v === +j.objectif ? 'selected' : ''}>${v} h</option>`).join('')}</select></label>
       <label class="field"><span>Note</span><textarea class="input" id="jen" rows="2">${esc(j.note || '')}</textarea></label>
       <button class="btn primary block" id="jes">Enregistrer</button><button class="btn danger block" style="margin-top:10px" id="jex">Supprimer</button>`;
     $('#jes', body).onclick = () => {
-      const deb = $('#jed', body).value, fin = $('#jef', body).value || null;
-      if (!deb) return toast('Indiquez le début.');
+      const deb = $('#jed', body).value, fin = $('#jef', body).value || null, lim = new Date(Date.now() + 60000);
+      if (!dtOk(deb)) return toast('Indiquez le début.');
+      if (dtDate(deb) > lim) return toast('Le début ne peut pas être dans le futur.');
+      if (fin && !dtOk(fin)) return toast('Date de fin invalide.');
+      if (fin && dtDate(fin) > lim) return toast('La fin ne peut pas être dans le futur.');
       if (fin && dtDate(fin) <= dtDate(deb)) return toast('La fin doit suivre le début.');
-      if (!fin && S.jeunes.some(x => x !== j && !x.fin)) return toast('Un autre jeûne est déjà en cours.');
-      Object.assign(j, { debut: deb, d: deb.slice(0, 10), fin, objectif: +$('#jeo', body).value || null, note: $('#jen', body).value.trim(), t: Date.now() });
+      if (!fin && S.jeunes.some(x => x !== j && !x.fin && jValide(x))) return toast('Un autre jeûne est déjà en cours.');
+      const now = Date.now();
+      Object.assign(j, { debut: deb, d: deb.slice(0, 10), fin, objectif: +$('#jeo', body).value || null, note: $('#jen', body).value.trim(), t: now });
+      if (!fin) j.rouvert = now;
       save(); closeSheet(); rerender(); toast('Jeûne mis à jour');
     };
     $('#jex', body).onclick = () => { if (!confirm('Supprimer ce jeûne ?')) return; del('jeunes', x => x === j); save(); closeSheet(); rerender(); };
@@ -1893,7 +1964,8 @@ function mergeEtat(remote) {
   if (!remote || remote.format !== 'carnet-ceto') return 0;
   const before = JSON.stringify([S.journal.length, S.poids.length, S.exercices.length, S.cetones.length]);
   S.tomb = Object.assign({}, remote.tomb || {}, S.tomb);
-  for (const k of SYNCED) S[k] = mergeArr(S[k], remote[k], S.tomb);
+  for (const k of SYNCED) S[k] = k === 'jeunes' ? mergeJeunes(S[k], Array.isArray(remote[k]) ? remote[k] : [], S.tomb) : mergeArr(S[k], remote[k], S.tomb);
+  normaliserJeunes();
   if ((remote.reglages?._t || 0) > (S.reglages._t || 0)) { const code = S.reglages.syncCode; Object.assign(S.reglages, remote.reglages, { syncCode: code }); }
   for (const [d, v] of Object.entries(remote.eau || {})) S.eau[d] = Math.max(S.eau[d] || 0, v);
   for (const [d, v] of Object.entries(remote.notes || {})) if (!S.notes[d]) S.notes[d] = v;
@@ -1954,7 +2026,7 @@ function applyGarminText(t, manual = false) {
 function openDonnees() {
   openSheet('Données', body => {
     const n = S.journal.length, np = S.poids.length;
-    body.innerHTML = `<p class="just">Vos données restent sur cet appareil : ${n} lignes de journal, ${np} pesées, ${S.exercices.length} séances, ${S.cetones.length} relevés. Pour passer de l'iPhone à l'iPad, exportez la sauvegarde puis importez-la sur l'autre appareil (AirDrop, iCloud Drive ou Google Drive).</p>
+    body.innerHTML = `<p class="just">Vos données restent sur cet appareil : ${n} lignes de journal, ${np} pesées, ${S.exercices.length} séances, ${S.cetones.length} relevés, ${S.jeunes.length} jeûnes. Pour passer de l'iPhone à l'iPad, exportez la sauvegarde puis importez-la sur l'autre appareil (AirDrop, iCloud Drive ou Google Drive).</p>
       <h3 style="margin:14px 0 8px">Importer</h3>
       <label class="btn primary block" style="text-align:center">Importer une sauvegarde (.json) ou un CSV<input type="file" accept=".json,application/json,.csv,text/csv" id="dimp" hidden></label>
       <p class="small muted just">Le fichier « import-carnet-ceto.json » préparé depuis vos fichiers de suivi (dossier Santé du Drive) contient votre historique de poids, votre journal depuis le 15 septembre, vos séances et vos relevés de cétonémie. Les données déjà présentes sont conservées ; les doublons sont ignorés.</p>
@@ -2023,7 +2095,8 @@ function importJson(j, opts = {}) {
   const np = byKey(S.poids, (j.poids || []).map(p => ({ id: p.id || 'p-' + p.d + '-' + (p.h || ''), ...p })), x => x.id || x.d + x.h);
   const ne = byKey(S.exercices, j.exercices, x => x.id || x.d + x.nom);
   const nk = byKey(S.cetones, (j.cetones || []).map(k => ({ id: k.id || 'k-' + k.d + '-' + (k.h || ''), ...k })), x => x.id || x.d + x.h);
-  byKey(S.jeunes, j.jeunes, x => x.id);
+  const nje = byKey(S.jeunes, (Array.isArray(j.jeunes) ? j.jeunes : []).filter(x => x && typeof x === 'object').map(x => ({ ...x, id: x.id || 'je-' + hash(String(x.debut)) })).filter(x => !S.tomb[x.id]), x => x.id);
+  normaliserJeunes();
   byKey(S.mesAliments, j.mesAliments, x => x.id);
   byKey(S.repas, j.repas, x => x.id);
   if (j.recents && !S.recents.length) S.recents = j.recents;
@@ -2040,7 +2113,7 @@ function importJson(j, opts = {}) {
   S.onboarded = true; save({ noSync: true }); closeAll(); go('accueil');
   if (opts.auto) { toast(nj + np + ne + nk ? `Historique installé : ${nj} aliments, ${np} pesées, ${ne} séances, ${nk} relevés.` : 'Historique déjà à jour.', 4500); if (R().syncCode) syncNow(false); return; }
   if (R().syncCode) syncNow(false).then(m => toast(m, 3500));
-  toast(`Import : ${nj} aliments du journal, ${np} pesées, ${ne} séances, ${nk} relevés.`, 4500);
+  toast(`Import : ${nj} aliments du journal, ${np} pesées, ${ne} séances, ${nk} relevés${nje ? `, ${nje} jeûne${nje > 1 ? 's' : ''}` : ''}.`, 4500);
 }
 /* Aliments déjà notés pour ce repas : les plus fréquents sur 90 jours, puis les plus récents. */
 function habitudesRepas(meal) {
@@ -2291,6 +2364,7 @@ async function start() {
   $('.tab-plus').addEventListener('click', openAddMenu);
   await loadPerso();
   enrichirDonnees();
+  if (normaliserJeunes()) save({ noSync: true });
   if (!S.recents.length && S.journal.length) { rebuildRecents(); save({ noSync: true }); }
   go(ecranOuverture(), { date: iso() });
   if (!S.onboarded && !S.journal.length) onboarding();

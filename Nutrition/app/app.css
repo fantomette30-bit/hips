@@ -390,5 +390,4 @@ details.small summary { padding: 10px 0; }
 /* jeûne */
 details.jphase.cur { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 10px; padding-left: 8px; padding-right: 8px; }
 details.jphase p.jl { margin-top: 12px; color: var(--muted); text-transform: uppercase; font-size: .74rem; letter-spacing: .03em; }
-details.tip a { color: var(--ardoise); font-weight: 600; }
-:root[data-theme="dark"] details.tip a { color: var(--brume); }
+details.tip a { color: var(--accent); font-weight: 600; text-decoration: underline; }
