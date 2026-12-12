@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.4.2';
+const VERSION = '1.4.3';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -371,7 +371,7 @@ function vJournal() {
     <div><b>${f0(G.exAj)}</b><div class="small muted">Exercice</div></div><span class="muted">=</span>
     <div><b class="${reste < 0 ? 'over-txt' : ''}">${f0(reste)}</b><div class="small muted">Restant</div></div></div>
     <div class="small muted" style="margin-top:10px;text-align:center">G. nets <b>${f1(t.net)}</b>/${f0(G.g.c)} g · L <b>${f0(t.f)}</b>/${f0(G.g.f)} g · P <b>${f0(t.p)}</b>/${f0(G.g.p)} g</div>
-    ${jauges([['Calories', t.kcal, G.base + G.exAj, 'var(--c-kcal)'], ['Glucides nets', t.net, G.g.c, 'var(--c-gluc)'], ['Protéines', t.p, G.g.p, 'var(--c-prot)']])}
+    ${jauges([['Calories', t.kcal, G.base + G.exAj, 'var(--c-kcal)'], ['Glucides nets', t.net, G.g.c, 'var(--c-gluc)'], ['Lipides', t.f, G.g.f, 'var(--c-lip)'], ['Protéines', t.p, G.g.p, 'var(--c-prot)']])}
   </div>
   <div class="grid-2"><div class="col">
   ${MEALS.slice(0, 2).map(m => mealCard(d, m, list)).join('')}
