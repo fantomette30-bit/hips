@@ -116,11 +116,14 @@ async function tick() {
   if (!dus.length) return json({ ok: true, d, h, dus: [] });
   const etat = await readDoc('etat');
   const notes = new Set((etat?.journal || []).filter((e) => e.d === d).map((e) => e.repas));
+  // pas de rappel pendant un jeûne en cours (commencé depuis moins de 8 jours, pour ignorer un chrono oublié)
+  const enJeune = (etat?.jeunes || []).some((j) => j && !j.fin && Date.now() - Date.parse(j.debut) < 8 * 864e5);
   const cles = await vapid();
   const res = [];
   for (const r of dus) {
     doc.envoyes.repas.push(r);
     if (notes.has(r)) { res.push({ repas: r, deja: true }); continue; }
+    if (enJeune) { res.push({ repas: r, jeune: true }); continue; }
     const out = [];
     for (const sub of [...doc.abonnements]) out.push(await envoyer(doc, sub, texteRappel(r), cles));
     const n = out.filter((x) => x.ok).length;

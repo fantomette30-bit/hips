@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -109,7 +109,7 @@ function defaults() {
       seleniumMax: 255, micro: { na: 2000, k: 3500, mg: 300 }, macroAffichage: 'g',
       syncCode: '', garminJourMode: 'info', ouverture: 'journal', santeOk: false, santeEtape: 0, _t: 0,
     },
-    journal: [], poids: [], exercices: [], cetones: [], eau: {}, notes: {},
+    journal: [], poids: [], exercices: [], cetones: [], jeunes: [], eau: {}, notes: {},
     mesAliments: [], repas: [], recents: [], seancesPerso: [], onboarded: false,
     tomb: {}, garminJours: {}, syncInfo: {},
   };
@@ -127,7 +127,7 @@ function load() {
 }
 /* identifiant stable : deux appareils qui importent le même fichier produisent les mêmes id */
 function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
-const SYNCED = ['journal', 'poids', 'exercices', 'cetones', 'mesAliments', 'repas'];
+const SYNCED = ['journal', 'poids', 'exercices', 'cetones', 'jeunes', 'mesAliments', 'repas'];
 function stamp() {
   const now = Date.now();
   for (const k of SYNCED) for (const x of S[k]) { if (!x.id) x.id = k.slice(0, 2) + '-' + (x.d || '') + '-' + hash(JSON.stringify(x)); if (!x.t) x.t = now; }
@@ -310,6 +310,7 @@ function vAccueil() {
     ${R().syncCode ? `<p class="small muted" style="margin-top:6px">Synchro Garmin : ${S.syncInfo?.garmin ? 'données reçues le ' + esc(new Date(S.syncInfo.garmin).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : 'en attente du raccourci iPhone'}</p>` : `<p class="small"><button class="link" data-act="garmin">Activer la synchro automatique Garmin →</button></p>`}
     ${G.ex ? `<p class="small muted">Ajouté au budget : ${f0(G.exAj)} kcal (${R().pctExercice} %).</p>` : ''}
   </div>
+  ${cardJeune()}
   <div class="card"><h3>Cétose <button class="link" data-act="cetone">+ Relevé</button></h3>
     <div class="row between"><span>Glucides nets</span><b class="${t.net > G.g.c ? 'over-txt' : ''}">${f1(t.net)} / ${f0(G.g.c)} g</b></div>
     ${lastK ? `<div class="row between" style="margin-top:6px"><span>Dernier relevé (${shortDate(lastK.d)})</span><b>${f1(lastK.cetones)} mmol/L${lastK.glucose ? ' · GKI ' + f1(lastK.glucose / Math.max(0.1, lastK.cetones)) : ''}</b></div>` : ''}
@@ -560,6 +561,7 @@ function vPlus() {
     ['conseils', 'Conseils cétogènes et analyse de la semaine', 'M9 21h6v-2H9zm3-20a7 7 0 0 0-4 12.7V17h8v-3.3A7 7 0 0 0 12 1z'],
     ['nutriments', 'Nutriments : vitamines et minéraux', 'M4 20h4V10H4zm6 0h4V4h-4zm6 0h4v-7h-4z'],
     ['cibles', 'Cibles micronutriments', 'M3 5h12v2H3zm0 6h8v2H3zm0 6h12v2H3zm14-8l4 3-4 3z'],
+    ['jeune', 'Jeûne : suivi et repères avec Euthyral', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5h-2v6l5 3 1-1.7-4-2.3z'],
     ['repas', 'Repas enregistrés', 'M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z'],
     ['garmin', 'Apple Santé et Garmin (poids, calories actives)', 'M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.64 2.64A8.97 8.97 0 0 0 12 3z'],
     ['rappels', 'Rappels de repas (notifications)', 'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z'],
@@ -599,6 +601,8 @@ function bindView(v) {
       case 'exercice': return openExercice(null, current.view === 'journal' ? current.date : iso());
       case 'garmin': return openGarmin();
       case 'cetone': return openCetone();
+      case 'jeune': return openJeune();
+      case 'jfin': return finirJeune();
       case 'macroswap': R().macroAffichage = R().macroAffichage === 'g' ? 'pct' : 'g'; save(); return render();
       case 'copyday': return openCopyDay(current.date);
       case 'finjour': return openFinJour(current.date);
@@ -1480,9 +1484,164 @@ function openCetone(k) {
   });
 }
 
+/* ---------------------------------------------------------- jeûne */
+/* Repères par durée : sources vérifiées (liens affichés dans la feuille). Euthyral = lévothyroxine 100 µg + liothyronine 20 µg. */
+const JEUNE_REFS = {
+  rcp: ['RCP Euthyral (ANSM)', 'https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0366836.htm'],
+  notice: ['Notice Euthyral (Vidal)', 'https://www.vidal.fr/medicaments/vidal-famille/medicament-beuthy01-EUTHYRAL.html'],
+  interactions: ['Revue systématique 2021 : lévothyroxine, aliments et compléments', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8002057/'],
+  anton: ['Anton et al., Obesity 2018 : la bascule métabolique', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5783752'],
+  t3: ['Étude 1976 : jeûne de 60 h et hormones thyroïdiennes', 'https://pubmed.ncbi.nlm.nih.gov/1246209/'],
+  gh: ['Hartman et al., JCEM 1992 : hormone de croissance pendant 2 jours de jeûne', 'https://academic.oup.com/jcem/article/74/4/757/2654789'],
+  autophagie: ['Bagherniya et al., Ageing Res Rev 2018 : jeûne et autophagie', 'https://pubmed.ncbi.nlm.nih.gov/30172870/'],
+  buchinger: ['Wilhelmi de Toledo et al., PLoS One 2019 : 1 422 jeûnes de 4 à 21 jours', 'https://pubmed.ncbi.nlm.nih.gov/30601864/'],
+  nice: ['NICE CG32 : risque de syndrome de renutrition', 'https://www.nice.org.uk/guidance/cg32/chapter/recommendations'],
+  ramadan: ['Essai randomisé 2023 : lévothyroxine pendant le ramadan', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9937748/'],
+};
+const jref = k => `<a href="${JEUNE_REFS[k][1]}" target="_blank" rel="noopener">${JEUNE_REFS[k][0].split(' : ')[0]}</a>`;
+const JEUNE_PHASES = [
+  { de: 0, a: 12, nom: 'Jeûne de nuit', bien: [
+    "L'organisme termine la digestion du dernier repas puis puise dans le glycogène du foie ; l'insuline redescend. C'est l'équivalent d'une nuit de sommeil."],
+    vig: [
+    `Prenez Euthyral le matin à l'heure habituelle, avec un grand verre d'eau : l'eau ne rompt pas le jeûne, et la prise à jeun est celle que prévoit la notice (${jref('rcp')}).`,
+    `Attendez 30 à 60 minutes avant un café noir ou un thé : le café réduit l'absorption de la lévothyroxine (${jref('interactions')}).`] },
+  { de: 12, a: 16, nom: 'Bascule métabolique', bien: [
+    `Au-delà d'environ 12 heures, le glycogène du foie s'épuise : l'organisme utilise davantage les graisses et produit des corps cétoniques (${jref('anton')}). En cétose déjà installée, la bascule est plus rapide et la faim souvent plus discrète.`],
+    vig: [
+    `Buvez régulièrement. Gardez au moins 2 heures d'écart entre Euthyral et un complément de calcium ou de fer, ou un antiacide (${jref('notice')}). Par prudence, appliquez le même écart aux compléments d'électrolytes riches en magnésium.`] },
+  { de: 16, a: 24, nom: 'Cétose de jeûne', bien: [
+    "Les cétones continuent de monter et l'insuline reste basse. Ce format (16:8, 18:6, un repas par jour) aide surtout à espacer les prises alimentaires.",
+    `L'« autophagie » souvent annoncée dès 16 heures est démontrée surtout chez l'animal : chez l'humain, aucune durée seuil n'est établie (${jref('autophagie')}).`],
+    vig: [
+    "Avec une fenêtre de repas plus courte, atteignez quand même votre objectif de protéines pour préserver la masse maigre, d'autant plus en déficit calorique.",
+    "Maux de tête, fatigue ou crampes traduisent souvent un manque d'eau ou de sel : un verre d'eau avec une pincée de sel suffit souvent."] },
+  { de: 24, a: 48, nom: "Jeûne d'un à deux jours", bien: [
+    `La sécrétion d'hormone de croissance augmente nettement (environ cinq fois plus au deuxième jour), ce qui aide à préserver les muscles (${jref('gh')}). La cétose devient marquée.`],
+    vig: [
+    `Dès 24 heures, la T3 fabriquée par l'organisme baisse, car la conversion de la T4 en T3 ralentit (${jref('t3')}) : c'est une réaction normale d'économie d'énergie, réversible à la reprise alimentaire. Euthyral apporte de la T3 directement : gardez la même dose à la même heure, sans l'ajuster vous-même.`,
+    "Évitez l'effort intense. Interrompez le jeûne en cas de palpitations, de malaise, de vertiges marqués ou de grande faiblesse."] },
+  { de: 48, a: 72, nom: 'Jeûne prolongé', bien: [
+    `Cétose profonde. Dans les études de jeûne encadré, le poids, le tour de taille et la tension artérielle diminuent (${jref('buchinger')}).`],
+    vig: [
+    "Avec un traitement thyroïdien, demandez l'avis de votre médecin avant de dépasser 48 heures.",
+    `Si une prise de sang thyroïdienne est prévue, signalez votre jeûne au médecin : il fait baisser la T3 et monter la T3 reverse (${jref('t3')}).`,
+    "Surveillez les signes de manque de sel, de potassium ou de magnésium : crampes, palpitations, vertiges."] },
+  { de: 72, a: Infinity, nom: 'Au-delà de 3 jours', bien: [
+    `Des jeûnes de 4 à 21 jours, menés en clinique sous surveillance médicale, ont été bien tolérés (effets indésirables chez moins de 1 % des participants), dans une étude conduite par la clinique qui les propose (${jref('buchinger')}).`],
+    vig: [
+    "Uniquement sous suivi médical, a fortiori avec Euthyral.",
+    `Après plus de 5 jours sans apport, la reprise doit être progressive : le syndrome de renutrition (chute du phosphore, du potassium et du magnésium) est un risque reconnu (${jref('nice')}).`] },
+];
+const JEUNE_OBJECTIFS = [12, 14, 16, 18, 20, 24, 36, 48, 72];
+const dtLocal = (d = new Date()) => `${iso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const dtDate = s => new Date(s);
+function jeuneEnCours() { return S.jeunes.filter(j => !j.fin).sort((a, b) => b.debut.localeCompare(a.debut))[0] || null; }
+function jeunesTermines() { return S.jeunes.filter(j => j.fin).sort((a, b) => b.debut.localeCompare(a.debut)); }
+function jeuneHeures(j) { return Math.max(0, ((j.fin ? dtDate(j.fin) : new Date()) - dtDate(j.debut)) / 36e5); }
+function dureeTxt(h) {
+  const m = Math.floor(h * 60), H = Math.floor(m / 60);
+  return H >= 48 ? `${Math.floor(H / 24)} j ${H % 24} h` : `${H} h ${String(m % 60).padStart(2, '0')}`;
+}
+function phaseJeune(h) { return JEUNE_PHASES.filter(p => h >= p.de).pop(); }
+const heureTxt = s => dtDate(s).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function finPrevue(j) { return j.objectif ? new Date(dtDate(j.debut).getTime() + j.objectif * 36e5) : null; }
+
+function cardJeune() {
+  const j = jeuneEnCours();
+  if (j) {
+    const h = jeuneHeures(j), ph = phaseJeune(h), fp = finPrevue(j);
+    return `<div class="card"><h3>Jeûne en cours <button class="link" data-act="jeune">Repères</button></h3>
+      <div class="kpis"><div><b data-jchrono="${j.id}">${dureeTxt(h)}</b><small>écoulées</small></div><div><b>${j.objectif ? j.objectif + ' h' : '—'}</b><small>objectif</small></div><div><b>${fp ? fp.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</b><small>${fp && iso(fp) !== iso() ? 'fin le ' + shortDate(iso(fp)) : 'fin prévue'}</small></div></div>
+      ${j.objectif ? `<div class="progress-goal"><span data-jbar="${j.id}" style="width:${clamp(h / j.objectif * 100, 0, 100)}%"></span></div>` : ''}
+      <p class="small muted" style="margin:6px 0 10px">Phase : <b>${ph.nom}</b> · depuis ${heureTxt(j.debut)}</p>
+      <div class="row wrap" style="gap:8px"><button class="btn small primary" data-act="jfin">Terminer le jeûne</button><button class="btn small ghost" data-act="jeune">Repères et Euthyral</button></div></div>`;
+  }
+  const last = jeunesTermines()[0];
+  return `<div class="card"><h3>Jeûne <button class="link" data-act="jeune">+ Commencer</button></h3>
+    ${last ? `<div class="row between"><span>Dernier jeûne (${shortDate(iso(dtDate(last.fin)))})</span><b>${dureeTxt(jeuneHeures(last))}</b></div>` : '<p class="muted small" style="margin:0">Aucun jeûne noté. Démarrez le chrono à la fin de votre dernier repas.</p>'}</div>`;
+}
+/* rafraîchit les chronos affichés (carte et feuille) */
+function majChronos() {
+  $$('[data-jchrono]').forEach(el => { const j = S.jeunes.find(x => x.id === el.dataset.jchrono); if (j) el.textContent = dureeTxt(jeuneHeures(j)); });
+  $$('[data-jbar]').forEach(el => { const j = S.jeunes.find(x => x.id === el.dataset.jbar); if (j?.objectif) el.style.width = clamp(jeuneHeures(j) / j.objectif * 100, 0, 100) + '%'; });
+}
+setInterval(majChronos, 30000);
+
+function finirJeune(j = jeuneEnCours()) {
+  if (!j) return;
+  j.fin = dtLocal(); j.t = Date.now();
+  const h = jeuneHeures(j);
+  save(); rerender();
+  toast(h >= 48 ? `Jeûne de ${dureeTxt(h)} terminé. Reprenez l'alimentation progressivement, en petites quantités.` : `Jeûne de ${dureeTxt(h)} enregistré${j.objectif && h >= j.objectif ? ' : objectif atteint' : ''}.`, 4500);
+}
+
+function openJeune() {
+  openSheet('Jeûne', body => {
+    const j = jeuneEnCours(), h = j ? jeuneHeures(j) : 0, cur = j ? phaseJeune(h) : null;
+    let obj = j?.objectif || R().jeuneObjectif || 16;
+    const hist = jeunesTermines();
+    body.innerHTML = `${j ? `<div class="card"><div class="kpis"><div><b data-jchrono="${j.id}">${dureeTxt(h)}</b><small>écoulées</small></div><div><b>${j.objectif ? j.objectif + ' h' : '—'}</b><small>objectif</small></div><div><b>${finPrevue(j) ? finPrevue(j).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</b><small>${finPrevue(j) && iso(finPrevue(j)) !== iso() ? 'fin le ' + shortDate(iso(finPrevue(j))) : 'fin prévue'}</small></div></div>
+        ${j.objectif ? `<div class="progress-goal"><span data-jbar="${j.id}" style="width:${clamp(h / j.objectif * 100, 0, 100)}%"></span></div>` : ''}
+        <p class="small muted" style="margin:6px 0 10px">Phase : <b>${cur.nom}</b> · commencé ${heureTxt(j.debut)}</p>
+        <div class="row wrap" style="gap:8px"><button class="btn primary" id="jstop">Terminer maintenant</button><button class="btn ghost" data-jedit="${j.id}">Modifier</button></div></div>`
+      : `<div class="card"><h3 style="margin-bottom:10px">Commencer un jeûne</h3>
+        <label class="field"><span>Début (fin du dernier repas)</span><input class="input" type="datetime-local" id="jdeb" value="${dtLocal()}"></label>
+        <span class="small muted" style="font-weight:600">Objectif</span>
+        <div class="chips" style="margin:6px 0 12px">${JEUNE_OBJECTIFS.map(v => `<button class="chip ${v === obj ? 'on' : ''}" data-jo="${v}">${v} h</button>`).join('')}</div>
+        <label class="field"><span>Note (facultatif)</span><input class="input" id="jnote" placeholder="Contexte, ressenti…"></label>
+        <button class="btn primary block" id="jgo">Démarrer le chrono</button></div>`}
+      <h3 style="margin:16px 0 6px">Repères selon la durée, avec Euthyral</h3>
+      <div class="note warn just">Ces repères sont informatifs et ne remplacent pas l'avis de votre médecin ou de votre pharmacien. Ne modifiez jamais la dose ni l'heure de prise d'Euthyral sans leur accord. Jeûne de plus de 24 heures déconseillé sans avis médical en cas de grossesse, d'allaitement, de diabète traité, de maigreur ou d'antécédent de trouble du comportement alimentaire.</div>
+      ${JEUNE_PHASES.map(p => `<details class="tip small just jphase ${cur === p ? 'cur' : ''}" ${cur === p ? 'open' : ''}><summary><b>${p.a === Infinity ? '72 h et plus' : `${p.de} à ${p.a} h`} · ${p.nom}${cur === p ? ' · en cours' : ''}</b></summary>
+        <p class="jl"><b>Ce qui se passe, bienfaits</b></p>${p.bien.map(x => `<p>${x}</p>`).join('')}
+        <p class="jl"><b>Vigilance avec Euthyral</b></p>${p.vig.map(x => `<p>${x}</p>`).join('')}</details>`).join('')}
+      <details class="tip small just"><summary><b>Jeûnes répétés et contrôle de la TSH</b></summary>
+        <p>Chez les personnes traitées qui jeûnent chaque jour pendant un mois (ramadan), la TSH remonte souvent, quel que soit l'horaire de prise (${jref('ramadan')}). Si vous adoptez un rythme régulier, par exemple 16:8 tous les jours, un contrôle de la TSH 6 à 8 semaines plus tard est raisonnable, à voir avec votre médecin : c'est le délai que prévoit la notice pour adapter la dose (${jref('rcp')}).</p></details>
+      <h3 style="margin:16px 0 6px">Historique</h3>
+      ${hist.length ? `<div class="card meal">${hist.slice(0, 40).map(x => { const hh = jeuneHeures(x); return `<button class="item" data-jedit="${x.id}"><span class="t"><b>${heureTxt(x.debut)}</b><span>${phaseJeune(hh).nom}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="r num">${dureeTxt(hh)}<small>${x.objectif ? (hh >= x.objectif ? '✓ ' : '') + 'objectif ' + x.objectif + ' h' : ''}</small></span></button>`; }).join('')}</div>`
+        : '<p class="muted small">Les jeûnes terminés apparaîtront ici.</p>'}
+      ${hist.length >= 2 ? `<p class="small muted">${hist.length} jeûnes · durée moyenne ${dureeTxt(hist.reduce((a, x) => a + jeuneHeures(x), 0) / hist.length)} · plus long ${dureeTxt(Math.max(...hist.map(jeuneHeures)))}</p>` : ''}
+      <details class="tip small"><summary><b>Sources</b></summary><ul class="just" style="padding-left:18px">${Object.values(JEUNE_REFS).map(([l, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${l}</a></li>`).join('')}</ul></details>`;
+    body.onclick = e => {
+      const o = e.target.closest('[data-jo]');
+      if (o) { obj = +o.dataset.jo; $$('[data-jo]', body).forEach(c => c.classList.toggle('on', c === o)); return; }
+      const ed = e.target.closest('[data-jedit]');
+      if (ed) return openJeuneEdit(S.jeunes.find(x => x.id === ed.dataset.jedit));
+      if (e.target.closest('#jstop')) { finirJeune(j); return; }
+      if (e.target.closest('#jgo')) {
+        const deb = $('#jdeb', body).value || dtLocal();
+        if (dtDate(deb) > new Date(Date.now() + 60000)) return toast('Le début ne peut pas être dans le futur.');
+        R().jeuneObjectif = obj;
+        S.jeunes.push({ id: uid(), d: deb.slice(0, 10), debut: deb, fin: null, objectif: obj, note: $('#jnote', body).value.trim(), t: Date.now() });
+        save(); rerender(); toast(`Jeûne démarré · objectif ${obj} h`);
+      }
+    };
+  });
+}
+
+function openJeuneEdit(j) {
+  if (!j) return;
+  openSheet('Modifier le jeûne', body => {
+    body.innerHTML = `<label class="field"><span>Début</span><input class="input" type="datetime-local" id="jed" value="${j.debut}"></label>
+      <label class="field"><span>Fin (vide si en cours)</span><input class="input" type="datetime-local" id="jef" value="${j.fin || ''}"></label>
+      <label class="field"><span>Objectif</span><select class="input" id="jeo"><option value="">Aucun</option>${JEUNE_OBJECTIFS.map(v => `<option value="${v}" ${v === j.objectif ? 'selected' : ''}>${v} h</option>`).join('')}</select></label>
+      <label class="field"><span>Note</span><textarea class="input" id="jen" rows="2">${esc(j.note || '')}</textarea></label>
+      <button class="btn primary block" id="jes">Enregistrer</button><button class="btn danger block" style="margin-top:10px" id="jex">Supprimer</button>`;
+    $('#jes', body).onclick = () => {
+      const deb = $('#jed', body).value, fin = $('#jef', body).value || null;
+      if (!deb) return toast('Indiquez le début.');
+      if (fin && dtDate(fin) <= dtDate(deb)) return toast('La fin doit suivre le début.');
+      if (!fin && S.jeunes.some(x => x !== j && !x.fin)) return toast('Un autre jeûne est déjà en cours.');
+      Object.assign(j, { debut: deb, d: deb.slice(0, 10), fin, objectif: +$('#jeo', body).value || null, note: $('#jen', body).value.trim(), t: Date.now() });
+      save(); closeSheet(); rerender(); toast('Jeûne mis à jour');
+    };
+    $('#jex', body).onclick = () => { if (!confirm('Supprimer ce jeûne ?')) return; del('jeunes', x => x === j); save(); closeSheet(); rerender(); };
+  });
+}
+
 /* ============================================================ « Plus » */
 function openPlus(k) {
-  ({ conseils: openConseils, nutriments: () => openNutriments(finSemaine(), 7), cibles: openCibles, objectifs: openObjectifs, aliments: openMesAliments, repas: openRepasList, garmin: openGarmin, rappels: openRappels, donnees: openDonnees, reglages: openReglages, apropos: openAPropos }[k] || (() => {}))();
+  ({ conseils: openConseils, nutriments: () => openNutriments(finSemaine(), 7), cibles: openCibles, objectifs: openObjectifs, aliments: openMesAliments, repas: openRepasList, garmin: openGarmin, rappels: openRappels, jeune: openJeune, donnees: openDonnees, reglages: openReglages, apropos: openAPropos }[k] || (() => {}))();
 }
 
 function openObjectifs() {
@@ -1864,6 +2023,7 @@ function importJson(j, opts = {}) {
   const np = byKey(S.poids, (j.poids || []).map(p => ({ id: p.id || 'p-' + p.d + '-' + (p.h || ''), ...p })), x => x.id || x.d + x.h);
   const ne = byKey(S.exercices, j.exercices, x => x.id || x.d + x.nom);
   const nk = byKey(S.cetones, (j.cetones || []).map(k => ({ id: k.id || 'k-' + k.d + '-' + (k.h || ''), ...k })), x => x.id || x.d + x.h);
+  byKey(S.jeunes, j.jeunes, x => x.id);
   byKey(S.mesAliments, j.mesAliments, x => x.id);
   byKey(S.repas, j.repas, x => x.id);
   if (j.recents && !S.recents.length) S.recents = j.recents;
@@ -1986,7 +2146,7 @@ function openRappels() {
       .map(x => `<option value="${x}" ${v === x ? 'selected' : ''}>entre ${x} h et ${x + 1} h</option>`).join('');
     body.innerHTML = `<div class="card rp-etat" id="rpst"><p class="small muted" style="margin:0">Vérification…</p></div>
       <h3 style="margin:16px 0 6px">Quand me le rappeler</h3>
-      <p class="small muted just" style="margin:0 0 10px">Le rappel n'arrive que si le repas n'est pas encore noté dans le journal du jour. Touchez la notification pour ouvrir directement la recherche d'aliments de ce repas.</p>
+      <p class="small muted just" style="margin:0 0 10px">Le rappel n'arrive que si le repas n'est pas encore noté dans le journal du jour, et jamais pendant un jeûne en cours. Touchez la notification pour ouvrir directement la recherche d'aliments de ce repas.</p>
       ${RAPPEL_REPAS.map(m => `<label class="field"><span>${mealName(m)}</span><select class="input" data-rh="${m}">${choix(h[m])}</select></label>`).join('')}
       <details class="tip small just"><summary><b>Bon à savoir</b></summary>
         <p>Les notifications sont envoyées par le relais Vercel de l'application, à l'heure de Paris. Elles fonctionnent sur iPhone et iPad avec iOS 16.4 ou plus récent, uniquement depuis l'app ouverte par son icône sur l'écran d'accueil.</p>
