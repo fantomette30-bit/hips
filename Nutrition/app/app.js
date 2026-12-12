@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -1610,7 +1610,7 @@ function openGarmin() {
         <li>Dans l'app <b>Raccourcis</b>, onglet <b>Raccourcis</b>, touchez <b>+</b> en haut à droite.</li>
         <li>Touchez le titre <b>Nouveau raccourci</b> en haut de l'écran → <b>Renommer</b>, collez le nom, puis <b>OK</b>.</li>
         <li>Laissez cet écran ouvert et revenez ici pour l'étape suivante.</li></ol>
-        <p class="small muted just">Le nom doit être exactement « Carnet Céto » : c'est lui que l'app utilise pour lancer le raccourci.</p>`],
+        <p class="small muted just">Le nom doit être exactement « Carnet Céto » : c'est lui que l'app utilise pour lancer le raccourci. Ajoutez les actions une par une avec la barre de recherche ; n'utilisez pas la zone « Décrivez une modification », qui fait composer le raccourci par l'iPhone avec des réglages inadaptés.</p>`],
       ['Envoyer la pesée du jour (2 actions)', `<p class="small"><b>Action 1</b></p><ol class="pas">
         <li>Touchez la barre de recherche en bas, tapez <b>échantillons</b> et choisissez <b>Rechercher des échantillons de santé</b>.</li>
         <li>Dans le bloc : type <b>Poids</b>. Filtre <b>Date de début</b> · <b>est aujourd'hui</b> (touchez « Ajouter un filtre » s'il n'y est pas).</li>
@@ -1620,15 +1620,18 @@ function openGarmin() {
         <li>Ajoutez l'action <b>Obtenir le contenu de l'URL</b>.</li>
         <li>Touchez le champ d'adresse (s'il contient déjà une bulle, touchez-la puis <b>Effacer</b>) et <b>collez</b>.</li>
         <li>Sans rien taper, touchez au-dessus du clavier la bulle <b>Échantillons de santé</b>. Touchez la bulle insérée et choisissez <b>Valeur</b>.</li></ol>`],
-      ['Envoyer l\'énergie active du jour (3 actions)', `<p class="small"><b>Action 3</b> · de nouveau <b>Rechercher des échantillons de santé</b> : type <b>Énergie active</b>, filtre <b>Date de début · est aujourd'hui</b>, <b>Limite désactivée</b>.</p>
-        <p class="small"><b>Action 4</b> · <b>Calculer les statistiques</b> : choisissez <b>Somme</b>. Le bloc doit indiquer « Somme de Échantillons de santé ».</p>
+      ['Envoyer l\'énergie active du jour (3 actions)', `<p class="small just"><b>Action 3</b> · de nouveau <b>Rechercher des échantillons de santé</b> : type <b>Énergie active</b> (parfois affiché « Active Calories »), filtre <b>Date de début · est aujourd'hui</b>, <b>Limite désactivée</b>. Si le filtre indique « est dans les derniers… jours », touchez ces mots et choisissez <b>est aujourd'hui</b>.</p>
+        <p class="small just"><b>Action 4</b> · <b>Calculer l'opération</b> (« Calculer les statistiques » sur certaines versions d'iOS) : choisissez <b>Somme</b>. Le bloc doit indiquer « Somme de Échantillons de Santé ».</p>
         <p class="small"><b>Action 5</b></p>
         <div class="row wrap" style="gap:8px;margin-bottom:8px">${B('Copier l\'adresse « activité »', 'data-cp="k"', 'primary')}</div><ol class="pas">
         <li>Ajoutez <b>Obtenir le contenu de l'URL</b>, touchez le champ d'adresse (effacez la bulle éventuelle) et <b>collez</b>.</li>
-        <li>Touchez au-dessus du clavier la bulle <b>Statistiques</b>.</li></ol>`],
+        <li>Touchez au-dessus du clavier la bulle grise du calcul (« Résultat du calcul » ou « Statistiques », même icône que l'action Calculer).</li>
+        <li>L'adresse doit finir par <b>&amp;k=</b> suivi de cette bulle : sans elle, rien n'est envoyé.</li></ol>
+        <p class="small muted just">Supprimez toute action <b>Afficher</b> ajoutée au raccourci (touchez sa croix) : elle ouvre une fenêtre et bloque l'automatisation.</p>`],
       ['Tester', `<ol class="pas">
         <li>Dans Raccourcis, touchez <b>▶︎</b> en bas de l'écran. La première fois, l'iPhone demande l'accès à Santé : touchez <b>Autoriser</b> (Poids et Énergie active).</li>
-        <li>Revenez ici : la ligne « Aujourd'hui » en haut de cette fenêtre affiche la pesée et l'énergie active reçues.</li></ol>
+        <li>Revenez ici : la ligne « Aujourd'hui » en haut de cette fenêtre affiche la pesée et l'énergie active reçues.</li>
+        <li>Si l'iPhone répond « Impossible de trouver le raccourci « Carnet Céto » », le raccourci porte encore un autre nom : renommez-le (étape 2).</li></ol>
         <div class="row wrap" style="gap:8px">${B('Lancer le raccourci depuis Carnet Céto', 'data-run', 'primary')}</div>
         <p class="small muted just" style="margin-top:8px">Sans pesée ni séance aujourd'hui, rien ne s'affiche : c'est normal. Pesez-vous ou synchronisez la montre, ouvrez Garmin Connect, puis relancez.</p>`],
       ['Automatiser', `<ol class="pas">
