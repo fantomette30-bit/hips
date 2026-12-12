@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -248,7 +248,7 @@ function dayGoal(d) {
 }
 function streak() {
   const days = new Set(S.journal.map(e => e.d));
-  for (const j of S.jeunes) if (jValide(j)) { let d = iso(dtDate(j.debut)); const e = iso(j.fin ? dtDate(j.fin) : new Date()); while (d <= e) { days.add(d); d = addDays(d, 1); } }
+  for (const j of S.jeunes) if (jValide(j) && jeuneHeures(j) <= 192) { let d = iso(dtDate(j.debut)); const e = iso(j.fin ? dtDate(j.fin) : new Date()); while (d <= e) { days.add(d); d = addDays(d, 1); } }
   let d = iso(); if (!days.has(d)) d = addDays(d, -1);
   let n = 0; while (days.has(d)) { n++; d = addDays(d, -1); }
   return n;
@@ -1488,13 +1488,13 @@ function openCetone(k) {
 /* ---------------------------------------------------------- jeûne */
 /* Repères par durée : sources vérifiées (liens affichés dans la feuille). Euthyral = lévothyroxine 100 µg + liothyronine 20 µg. */
 const JEUNE_REFS = {
-  rcp: ['RCP Euthyral (ANSM)', 'https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0366836.htm'],
+  rcp: ['RCP Euthyral (base de données publique des médicaments)', 'https://base-donnees-publique.medicaments.gouv.fr/medicament/69081937/extrait'],
   notice: ['Fiche Euthyral (Vidal)', 'https://www.vidal.fr/medicaments/vidal-famille/medicament-beuthy01-EUTHYRAL.html'],
   interactions: ['Wiesner et al., Pharmaceuticals 2021 : lévothyroxine, aliments et compléments', 'https://doi.org/10.3390/ph14030206'],
   anton: ['Anton et al., Obesity 2018 : la bascule métabolique', 'https://doi.org/10.1002/oby.22065'],
   t3: ['Merimee et Fineberg, Metabolism 1976 : jeûne de 60 h et hormones thyroïdiennes', 'https://doi.org/10.1016/0026-0495(76)90162-1'],
   rt3: ['Vagenakis et al., JCEM 1975 : jeûne total, T3 et T3 reverse, y compris sous T4', 'https://doi.org/10.1210/jcem-41-1-191'],
-  gh: ['Hartman et al., JCEM 1992 : hormone de croissance pendant 2 jours de jeûne', 'https://academic.oup.com/jcem/article/74/4/757/2654789'],
+  gh: ['Hartman et al., JCEM 1992 : hormone de croissance pendant 2 jours de jeûne', 'https://doi.org/10.1210/jcem.74.4.1548337'],
   autophagie: ['Bagherniya et al., Ageing Res Rev 2018 : jeûne et autophagie', 'https://doi.org/10.1016/j.arr.2018.08.004'],
   buchinger: ['Wilhelmi de Toledo et al., PLoS One 2019 : 1 422 jeûnes de 4 à 21 jours', 'https://doi.org/10.1371/journal.pone.0209353'],
   nice: ['NICE CG32 : risque de syndrome de renutrition', 'https://www.nice.org.uk/guidance/cg32/chapter/recommendations'],
@@ -1562,6 +1562,7 @@ function normaliserJeunes() {
   let ch = false;
   const ok = S.jeunes.filter(jValide);
   if (ok.length !== S.jeunes.length) { S.jeunes = ok; ch = true; }
+  for (const j of S.jeunes) for (const k of ['debut', 'fin']) { if (j[k] && j[k] !== dtLocal(dtDate(j[k]))) { j[k] = dtLocal(dtDate(j[k])); ch = true; } }
   for (const j of S.jeunes) { const o = +j.objectif > 0 ? Math.min(+j.objectif, 720) : null; if (j.objectif !== o) { j.objectif = o; ch = true; } }
   const ouverts = S.jeunes.filter(j => !j.fin).sort((a, b) => a.debut.localeCompare(b.debut));
   for (let i = 0; i < ouverts.length - 1; i++) {
@@ -1621,9 +1622,11 @@ function finirJeune(j = jeuneEnCours()) {
   const h = jeuneHeures(j);
   save(); rerender();
   const msg = h >= 48 ? `Jeûne de ${dureeTxt(h)} terminé. Reprenez l'alimentation progressivement, en petites quantités, en gardant l'écart habituel avec Euthyral.` : `Jeûne de ${dureeTxt(h)} enregistré${+j.objectif > 0 && h >= j.objectif ? ' : objectif atteint' : ''}.`;
+  const id = j.id;
   toastAction(msg, 'Annuler', () => {
-    if (S.jeunes.some(x => x !== j && !x.fin && jValide(x))) return toast('Un autre jeûne est déjà en cours.');
-    j.fin = null; j.t = j.rouvert = Date.now(); save(); rerender(); toast('Jeûne repris');
+    const x = S.jeunes.find(y => y.id === id); if (!x) return;
+    if (S.jeunes.some(y => y !== x && !y.fin && jValide(y))) return toast('Un autre jeûne est déjà en cours.');
+    x.fin = null; x.t = x.rouvert = Date.now(); save(); rerender(); toast('Jeûne repris');
   }, 6000);
 }
 
@@ -1654,7 +1657,7 @@ function openJeune() {
       <details class="tip small just"><summary><b>Rompre le jeûne le matin</b></summary>
         <p>Le jour où vous reprenez l'alimentation le matin, gardez le même écart entre Euthyral et le repas de reprise : au moins une demi-heure, idéalement 1 heure (${jref('rcp')}, ${jref('interactions')}).</p></details>
       <details class="tip small just"><summary><b>Jeûnes répétés et contrôle de la TSH</b></summary>
-        <p>Pendant le ramadan, des études ont observé en moyenne une hausse modérée de la TSH, surtout liée au déplacement de la prise au soir et à l'observance (${jref('ramadan')}). Avec une prise matinale inchangée, la situation est différente. Si vous adoptez un rythme régulier, par exemple 16:8 tous les jours, un contrôle de la TSH 6 à 8 semaines plus tard est raisonnable, à voir avec votre médecin : c'est le délai que prévoit le RCP pour adapter la dose (${jref('rcp')}).</p></details>
+        <p>Pendant le ramadan, la TSH a augmenté en moyenne chez des patients qui prenaient leur lévothyroxine le soir, quel que soit l'horaire autour du repas (${jref('ramadan')}) ; l'effet d'un jeûne avec une prise matinale inchangée n'a pas été étudié. Si vous adoptez un rythme régulier, par exemple 16:8 tous les jours, un contrôle de la TSH 6 à 8 semaines plus tard est raisonnable, à voir avec votre médecin : c'est le délai que prévoit le RCP pour adapter la dose (${jref('rcp')}).</p></details>
       <h3 style="margin:16px 0 6px">Historique</h3>
       ${hist.length ? `<div class="card meal">${hist.slice(0, 40).map(x => { const hh = jeuneHeures(x); return `<button class="item" data-jedit="${esc(x.id)}"><span class="t"><b>${heureTxt(x.debut)}</b><span>${phaseJeune(hh).nom}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="r num">${dureeTxt(hh)}<small>${+x.objectif > 0 ? (hh >= x.objectif ? '✓ ' : '') + 'objectif ' + f0(x.objectif) + ' h' : ''}</small></span></button>`; }).join('')}</div>`
         : '<p class="muted small">Les jeûnes terminés apparaîtront ici.</p>'}
@@ -1701,9 +1704,9 @@ function openJeuneEdit(j) {
       if (fin && dtDate(fin) > lim) return toast('La fin ne peut pas être dans le futur.');
       if (fin && dtDate(fin) <= dtDate(deb)) return toast('La fin doit suivre le début.');
       if (!fin && S.jeunes.some(x => x !== j && !x.fin && jValide(x))) return toast('Un autre jeûne est déjà en cours.');
-      const now = Date.now();
+      const now = Date.now(), etaitFini = !!j.fin;
       Object.assign(j, { debut: deb, d: deb.slice(0, 10), fin, objectif: +$('#jeo', body).value || null, note: $('#jen', body).value.trim(), t: now });
-      if (!fin) j.rouvert = now;
+      if (!fin && etaitFini) j.rouvert = now;
       save(); closeSheet(); rerender(); toast('Jeûne mis à jour');
     };
     $('#jex', body).onclick = () => { if (!confirm('Supprimer ce jeûne ?')) return; del('jeunes', x => x === j); save(); closeSheet(); rerender(); };
@@ -2095,7 +2098,7 @@ function importJson(j, opts = {}) {
   const np = byKey(S.poids, (j.poids || []).map(p => ({ id: p.id || 'p-' + p.d + '-' + (p.h || ''), ...p })), x => x.id || x.d + x.h);
   const ne = byKey(S.exercices, j.exercices, x => x.id || x.d + x.nom);
   const nk = byKey(S.cetones, (j.cetones || []).map(k => ({ id: k.id || 'k-' + k.d + '-' + (k.h || ''), ...k })), x => x.id || x.d + x.h);
-  const nje = byKey(S.jeunes, (Array.isArray(j.jeunes) ? j.jeunes : []).filter(x => x && typeof x === 'object').map(x => ({ ...x, id: x.id || 'je-' + hash(String(x.debut)) })).filter(x => !S.tomb[x.id]), x => x.id);
+  const nje = byKey(S.jeunes, (Array.isArray(j.jeunes) ? j.jeunes : []).filter(x => x && typeof x === 'object').map(x => ({ ...x, id: x.id != null ? String(x.id) : 'je-' + hash(String(x.debut)) })).filter(x => jValide(x) && !S.tomb[x.id]), x => x.id);
   normaliserJeunes();
   byKey(S.mesAliments, j.mesAliments, x => x.id);
   byKey(S.repas, j.repas, x => x.id);

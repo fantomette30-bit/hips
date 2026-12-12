@@ -124,7 +124,7 @@ async function tick() {
   const dus = Object.keys(REPAS).filter((r) => heures[r] !== null && h >= heures[r] && h < heures[r] + 2 && !doc.envoyes.repas.includes(r));
   if (!dus.length) return json({ ok: true, d, h, dus: [] });
   const etat = await readDoc('etat');
-  const notes = new Set((etat?.journal || []).filter((e) => e.d === d).map((e) => e.repas));
+  const notes = new Set((Array.isArray(etat?.journal) ? etat.journal : []).filter((e) => e && e.d === d).map((e) => e.repas));
   // pas de rappel pendant un jeûne en cours : déjà commencé, et depuis moins de 8 jours (pour ignorer un chrono oublié)
   const now = Date.now();
   const enJeune = (Array.isArray(etat?.jeunes) ? etat.jeunes : []).some((j) => {
