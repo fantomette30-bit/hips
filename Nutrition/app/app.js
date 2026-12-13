@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.4.6';
+const VERSION = '1.4.7';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -1641,7 +1641,8 @@ setInterval(majChronos, 30000);
 
 function finirJeune(j = jeuneEnCours()) {
   if (j) j = S.jeunes.find(x => x.id === j.id) || null;
-  if (!j) return;
+  if (!j) { rerender(); return toast('Ce jeûne a été supprimé sur un autre appareil.'); }
+  if (j.fin) { rerender(); return toast('Ce jeûne a déjà été terminé sur un autre appareil.'); }
   const now = dtLocal();
   j.fin = now > j.debut ? now : dtLocal(new Date(dtDate(j.debut).getTime() + 60000)); j.t = Date.now();
   const h = jeuneHeures(j);
@@ -1718,8 +1719,9 @@ function openJeuneEdit(j, o = {}) {
   if (nouveau && !o.passe && jeuneEnCours()) return openJeuneEdit(jeuneEnCours(), { reprise: true });
   if (!j) {
     const mx0 = dtLocal(), soir = (o.d || iso()) + 'T20:00';
-    j = { debut: o.d && o.d < iso() ? soir : mx0, fin: null, objectif: R().jeuneObjectif || 16, note: '' };
+    j = { debut: o.d && o.d < iso() ? soir : o.passe ? addDays(iso(), -1) + 'T20:00' : mx0, fin: null, objectif: R().jeuneObjectif || 16, note: '' };
   }
+  const finOuverture = j.fin || null;
   const titre = o.passe ? 'Jeûne passé' : nouveau ? 'Début du jeûne' : o.reprise ? 'Fin du jeûne' : 'Modifier le jeûne';
   openSheet(titre, body => {
     const mx = dtLocal(), finInit = o.reprise && !j.fin ? mx : (j.fin || '');
@@ -1730,6 +1732,7 @@ function openJeuneEdit(j, o = {}) {
       <button class="btn primary block" id="jes">Enregistrer</button>${nouveau ? '' : '<button class="btn danger block" style="margin-top:10px" id="jex">Supprimer</button>'}`;
     $('#jes', body).onclick = () => {
       if (!nouveau) { const cur = S.jeunes.find(x => x.id === j.id); if (!cur) { closeSheet(); rerender(); return toast('Ce jeûne a été supprimé sur un autre appareil.'); } j = cur; }
+      if (!nouveau && !finOuverture && j.fin) { closeSheet(); rerender(); return toast('Ce jeûne a été terminé entre-temps sur un autre appareil. Rouvrez-le pour vérifier sa fin.'); }
       const deb = $('#jed', body).value, fin = $('#jef', body).value || null, lim = new Date(Date.now() + 60000);
       if (o.passe && !fin) return toast('Indiquez la fin de ce jeûne passé.');
       if (!dtOk(deb)) return toast('Indiquez le début.');
