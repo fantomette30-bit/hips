@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.4.4';
+const VERSION = '1.4.5';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -1606,9 +1606,9 @@ const quandJ = (s, d) => (s.slice(0, 10) === d ? '' : shortDate(s.slice(0, 10)) 
 function cardJeuneJournal(d) {
   const list = jeunesDuJour(d), enCours = jeuneEnCours();
   return `<div class="card meal"><div class="meal-head"><h3>Jeûne</h3><button class="link" data-act="jeune">Repères Euthyral</button></div>
-    ${list.map(j => { const id = esc(j.id), h = jeuneHeures(j); return `<button class="item" data-jedit="${id}"><span class="t"><b>Arrêt ${quandJ(j.debut, d)}</b><span>${j.fin ? 'Reprise ' + quandJ(j.fin, d) : 'En cours · <span data-jphase="' + id + '" style="display:inline">' + phaseJeune(h).nom + '</span>'}${j.note ? ' · ' + esc(j.note) : ''}</span></span><span class="r num"${j.fin ? '' : ` data-jchrono="${id}"`}>${dureeTxt(h)}</span></button>`; }).join('')}
-    ${list.length ? '' : '<p class="muted small" style="margin:0;padding:0 16px">Aucun jeûne ce jour-là. Notez l\'arrêt de l\'alimentation, puis la reprise.</p>'}
-    <div class="meal-foot"><span></span>${enCours ? '<button class="btn small" data-act="jreprise">Noter la reprise</button>' : '<button class="btn small" data-act="jnouveau">Noter un jeûne</button>'}</div></div>`;
+    ${list.map(j => { const id = esc(j.id), h = jeuneHeures(j); return `<button class="item" data-jedit="${id}"><span class="t"><b>Début ${quandJ(j.debut, d)}</b><span>${j.fin ? 'Fin ' + quandJ(j.fin, d) : 'En cours · <span data-jphase="' + id + '" style="display:inline">' + phaseJeune(h).nom + '</span>'}${j.note ? ' · ' + esc(j.note) : ''}</span></span><span class="r num"${j.fin ? '' : ` data-jchrono="${id}"`}>${dureeTxt(h)}</span></button>`; }).join('')}
+    ${list.length ? '' : '<p class="muted small" style="margin:0;padding:0 16px">Aucun jeûne ce jour-là. Notez le début du jeûne après votre dernier repas, puis sa fin au repas suivant.</p>'}
+    <div class="meal-foot"><span></span>${enCours ? '<button class="btn small" data-act="jreprise">Fin du jeûne</button>' : '<button class="btn small" data-act="jnouveau">Début du jeûne</button>'}</div></div>`;
 }
 
 function cardJeune() {
@@ -1717,11 +1717,11 @@ function openJeuneEdit(j, o = {}) {
     const mx0 = dtLocal(), soir = (o.d || iso()) + 'T20:00';
     j = { debut: o.d && o.d < iso() ? soir : mx0, fin: null, objectif: R().jeuneObjectif || 16, note: '' };
   }
-  const titre = nouveau ? 'Noter un jeûne' : o.reprise ? 'Noter la reprise' : 'Modifier le jeûne';
+  const titre = nouveau ? 'Début du jeûne' : o.reprise ? 'Fin du jeûne' : 'Modifier le jeûne';
   openSheet(titre, body => {
     const mx = dtLocal(), finInit = o.reprise && !j.fin ? mx : (j.fin || '');
-    body.innerHTML = `<label class="field"><span>Arrêt de l'alimentation (début du jeûne)</span><input class="input" type="datetime-local" id="jed" value="${esc(j.debut)}" max="${mx}"></label>
-      <label class="field"><span>Reprise de l'alimentation (fin du jeûne, vide s'il est en cours)</span><input class="input" type="datetime-local" id="jef" value="${esc(finInit)}" max="${mx}"></label>
+    body.innerHTML = `<label class="field"><span>Début du jeûne (fin du dernier repas)</span><input class="input" type="datetime-local" id="jed" value="${esc(j.debut)}" max="${mx}"></label>
+      <label class="field"><span>Fin du jeûne (premier repas) · vide si le jeûne continue</span><input class="input" type="datetime-local" id="jef" value="${esc(finInit)}" max="${mx}"></label>
       <label class="field"><span>Objectif</span><select class="input" id="jeo"><option value="">Aucun</option>${JEUNE_OBJECTIFS.map(v => `<option value="${v}" ${v === +j.objectif ? 'selected' : ''}>${v} h</option>`).join('')}</select></label>
       <label class="field"><span>Note</span><textarea class="input" id="jen" rows="2">${esc(j.note || '')}</textarea></label>
       <button class="btn primary block" id="jes">Enregistrer</button>${nouveau ? '' : '<button class="btn danger block" style="margin-top:10px" id="jex">Supprimer</button>'}`;
