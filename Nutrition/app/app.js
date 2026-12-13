@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.4.5';
+const VERSION = '1.4.6';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -608,6 +608,7 @@ function bindView(v) {
       case 'jfin': return finirJeune();
       case 'jnouveau': return openJeuneEdit(null, { d: current.view === 'journal' ? current.date : iso() });
       case 'jreprise': return openJeuneEdit(jeuneEnCours(), { reprise: true });
+      case 'jpasse': return openJeuneEdit(null, { d: current.view === 'journal' ? current.date : iso(), passe: true });
       case 'macroswap': R().macroAffichage = R().macroAffichage === 'g' ? 'pct' : 'g'; save(); return render();
       case 'copyday': return openCopyDay(current.date);
       case 'finjour': return openFinJour(current.date);
@@ -1600,7 +1601,8 @@ function jeuneChevauche(deb, fin, sauf) {
 }
 /* jeûnes qui couvrent au moins une partie du jour d */
 function jeunesDuJour(d) {
-  return S.jeunes.filter(j => jValide(j) && j.debut.slice(0, 10) <= d && (j.fin ? j.fin.slice(0, 10) : iso()) >= d).sort((a, b) => a.debut.localeCompare(b.debut));
+  const d0 = d + 'T00:00', d1 = addDays(d, 1) + 'T00:00';
+  return S.jeunes.filter(j => jValide(j) && j.debut < d1 && (j.fin ? j.fin > d0 : iso() >= d)).sort((a, b) => a.debut.localeCompare(b.debut));
 }
 const quandJ = (s, d) => (s.slice(0, 10) === d ? '' : shortDate(s.slice(0, 10)) + ' ') + hm(dtDate(s));
 function cardJeuneJournal(d) {
@@ -1608,7 +1610,7 @@ function cardJeuneJournal(d) {
   return `<div class="card meal"><div class="meal-head"><h3>Jeûne</h3><button class="link" data-act="jeune">Repères Euthyral</button></div>
     ${list.map(j => { const id = esc(j.id), h = jeuneHeures(j); return `<button class="item" data-jedit="${id}"><span class="t"><b>Début ${quandJ(j.debut, d)}</b><span>${j.fin ? 'Fin ' + quandJ(j.fin, d) : 'En cours · <span data-jphase="' + id + '" style="display:inline">' + phaseJeune(h).nom + '</span>'}${j.note ? ' · ' + esc(j.note) : ''}</span></span><span class="r num"${j.fin ? '' : ` data-jchrono="${id}"`}>${dureeTxt(h)}</span></button>`; }).join('')}
     ${list.length ? '' : '<p class="muted small" style="margin:0;padding:0 16px">Aucun jeûne ce jour-là. Notez le début du jeûne après votre dernier repas, puis sa fin au repas suivant.</p>'}
-    <div class="meal-foot"><span></span>${enCours ? '<button class="btn small" data-act="jreprise">Fin du jeûne</button>' : '<button class="btn small" data-act="jnouveau">Début du jeûne</button>'}</div></div>`;
+    <div class="meal-foot">${d > iso() ? '<span></span>' : enCours ? '<button class="link" data-act="jpasse">+ Jeûne passé</button><button class="btn small" data-act="jreprise">Fin du jeûne</button>' : '<span></span><button class="btn small" data-act="jnouveau">Début du jeûne</button>'}</div></div>`;
 }
 
 function cardJeune() {
@@ -1638,6 +1640,7 @@ function majChronos() {
 setInterval(majChronos, 30000);
 
 function finirJeune(j = jeuneEnCours()) {
+  if (j) j = S.jeunes.find(x => x.id === j.id) || null;
   if (!j) return;
   const now = dtLocal();
   j.fin = now > j.debut ? now : dtLocal(new Date(dtDate(j.debut).getTime() + 60000)); j.t = Date.now();
@@ -1712,12 +1715,12 @@ function openJeune() {
 
 function openJeuneEdit(j, o = {}) {
   const nouveau = !j;
-  if (nouveau && jeuneEnCours()) return openJeuneEdit(jeuneEnCours(), { reprise: true });
+  if (nouveau && !o.passe && jeuneEnCours()) return openJeuneEdit(jeuneEnCours(), { reprise: true });
   if (!j) {
     const mx0 = dtLocal(), soir = (o.d || iso()) + 'T20:00';
     j = { debut: o.d && o.d < iso() ? soir : mx0, fin: null, objectif: R().jeuneObjectif || 16, note: '' };
   }
-  const titre = nouveau ? 'Début du jeûne' : o.reprise ? 'Fin du jeûne' : 'Modifier le jeûne';
+  const titre = o.passe ? 'Jeûne passé' : nouveau ? 'Début du jeûne' : o.reprise ? 'Fin du jeûne' : 'Modifier le jeûne';
   openSheet(titre, body => {
     const mx = dtLocal(), finInit = o.reprise && !j.fin ? mx : (j.fin || '');
     body.innerHTML = `<label class="field"><span>Début du jeûne (fin du dernier repas)</span><input class="input" type="datetime-local" id="jed" value="${esc(j.debut)}" max="${mx}"></label>
@@ -1726,7 +1729,9 @@ function openJeuneEdit(j, o = {}) {
       <label class="field"><span>Note</span><textarea class="input" id="jen" rows="2">${esc(j.note || '')}</textarea></label>
       <button class="btn primary block" id="jes">Enregistrer</button>${nouveau ? '' : '<button class="btn danger block" style="margin-top:10px" id="jex">Supprimer</button>'}`;
     $('#jes', body).onclick = () => {
+      if (!nouveau) { const cur = S.jeunes.find(x => x.id === j.id); if (!cur) { closeSheet(); rerender(); return toast('Ce jeûne a été supprimé sur un autre appareil.'); } j = cur; }
       const deb = $('#jed', body).value, fin = $('#jef', body).value || null, lim = new Date(Date.now() + 60000);
+      if (o.passe && !fin) return toast('Indiquez la fin de ce jeûne passé.');
       if (!dtOk(deb)) return toast('Indiquez le début.');
       if (dtDate(deb) > lim) return toast('Le début ne peut pas être dans le futur.');
       if (fin && !dtOk(fin)) return toast('Date de fin invalide.');
@@ -1736,14 +1741,14 @@ function openJeuneEdit(j, o = {}) {
       if (jeuneChevauche(deb, fin, j)) return toast('Ces horaires recouvrent un autre jeûne déjà noté.');
       const now = Date.now(), etaitFini = !!j.fin;
       Object.assign(j, { debut: deb, d: deb.slice(0, 10), fin, objectif: +$('#jeo', body).value || null, note: $('#jen', body).value.trim(), t: now });
-      if (nouveau) { j.id = uid(); S.jeunes.push(j); }
+      if (nouveau) { j.id = uid(); S.jeunes.push(j); if (!fin && j.objectif) R().jeuneObjectif = j.objectif; }
       else if (!fin && etaitFini) j.rouvert = now;
       save(); closeSheet(); rerender();
       const h = jeuneHeures(j);
       if (fin && (nouveau || !etaitFini)) toast(h >= 48 ? `Jeûne de ${dureeTxt(h)} enregistré. Reprenez l'alimentation progressivement, en petites quantités, en gardant l'écart habituel avec Euthyral.` : `Jeûne de ${dureeTxt(h)} enregistré${+j.objectif > 0 && h >= j.objectif ? ' : objectif atteint' : ''}.`, h >= 48 ? 6000 : 2400);
       else toast(nouveau ? `Jeûne démarré${+j.objectif > 0 ? ' · objectif ' + j.objectif + ' h' : ''}` : 'Jeûne mis à jour');
     };
-    if (!nouveau) $('#jex', body).onclick = () => { if (!confirm('Supprimer ce jeûne ?')) return; del('jeunes', x => x === j); save(); closeSheet(); rerender(); };
+    if (!nouveau) $('#jex', body).onclick = () => { if (!confirm('Supprimer ce jeûne ?')) return; const id = j.id; del('jeunes', x => x.id === id); save(); closeSheet(); rerender(); };
   });
 }
 
