@@ -2,7 +2,7 @@
    Données sur l'appareil (localStorage). Aucune publicité, aucun compte. */
 'use strict';
 
-const VERSION = '1.4.3';
+const VERSION = '1.4.4';
 const KEY = 'carnetCeto.v1';
 const RAW_BASE = 'https://raw.githubusercontent.com/fantomette30-bit/hips/claude/elegant-heisenberg-aatwwo/Nutrition/app/';
 
@@ -380,6 +380,7 @@ function vJournal() {
   <div class="card meal"><div class="meal-head"><h3>Exercice</h3><span class="kc num">${f0(G.ex)}</span></div>
     ${ex.map(x => `<div class="swipe" data-swk="exercices" data-swid="${x.id}"><button class="swipe-dup" data-swdup tabindex="-1">Dupliquer</button><button class="swipe-del" data-swdel tabindex="-1">Supprimer</button><button class="item" data-exedit="${x.id}"><span class="t"><b>${esc(x.nom)}</b><span>${x.min ? f0(x.min) + ' min · ' : ''}${esc(x.src || '')}</span></span><span class="r num">${f0(x.kcal)}</span></button></div>`).join('')}
     <div class="meal-foot"><span></span><button class="btn small" data-act="exercice">Ajouter une séance</button></div></div>
+  ${cardJeuneJournal(d)}
   <div class="card"><h3>Eau <span class="muted small num">${f0(S.eau[d] || 0)} ml</span></h3>
     <div class="row"><button class="btn small" data-eau="250">+ 250 ml</button><button class="btn small" data-eau="500">+ 500 ml</button><button class="btn small ghost" data-eau="-250">− 250</button></div></div>
   <div class="card"><h3>Notes</h3><textarea class="input" rows="3" data-act="note" placeholder="Ressenti, sommeil, contexte…">${esc(S.notes[d] || '')}</textarea></div>
@@ -588,6 +589,7 @@ function bindView(v) {
     if (ds.add) return openSearch(ds.add, current.view === 'journal' ? current.date : iso());
     if (ds.edit) return openEntry(S.journal.find(x => x.id === ds.edit));
     if (ds.exedit) return openExercice(S.exercices.find(x => x.id === ds.exedit));
+    if (ds.jedit) return openJeuneEdit(S.jeunes.find(x => x.id === ds.jedit));
     if (ds.pedit) return openPesee(S.poids.find(x => (x.id || x.d + x.h) === ds.pedit));
     if (ds.kedit) return openCetone(S.cetones.find(x => (x.id || x.d + x.h) === ds.kedit));
     if (ds.mealmenu) return openMealMenu(ds.mealmenu, current.date);
@@ -604,6 +606,8 @@ function bindView(v) {
       case 'cetone': return openCetone();
       case 'jeune': return openJeune();
       case 'jfin': return finirJeune();
+      case 'jnouveau': return openJeuneEdit(null, { d: current.view === 'journal' ? current.date : iso() });
+      case 'jreprise': return openJeuneEdit(jeuneEnCours(), { reprise: true });
       case 'macroswap': R().macroAffichage = R().macroAffichage === 'g' ? 'pct' : 'g'; save(); return render();
       case 'copyday': return openCopyDay(current.date);
       case 'finjour': return openFinJour(current.date);
@@ -1589,6 +1593,24 @@ function mergeJeunes(a, b, tomb) {
   return [...m.values()].filter(x => !tomb[x.id]);
 }
 
+/* deux jeûnes ne peuvent pas se recouvrir (un jeûne en cours court jusqu'à maintenant) */
+function jeuneChevauche(deb, fin, sauf) {
+  const a = dtDate(deb), b = fin ? dtDate(fin) : new Date();
+  return S.jeunes.some(x => x !== sauf && jValide(x) && dtDate(x.debut) < b && (x.fin ? dtDate(x.fin) : new Date()) > a);
+}
+/* jeûnes qui couvrent au moins une partie du jour d */
+function jeunesDuJour(d) {
+  return S.jeunes.filter(j => jValide(j) && j.debut.slice(0, 10) <= d && (j.fin ? j.fin.slice(0, 10) : iso()) >= d).sort((a, b) => a.debut.localeCompare(b.debut));
+}
+const quandJ = (s, d) => (s.slice(0, 10) === d ? '' : shortDate(s.slice(0, 10)) + ' ') + hm(dtDate(s));
+function cardJeuneJournal(d) {
+  const list = jeunesDuJour(d), enCours = jeuneEnCours();
+  return `<div class="card meal"><div class="meal-head"><h3>Jeûne</h3><button class="link" data-act="jeune">Repères Euthyral</button></div>
+    ${list.map(j => { const id = esc(j.id), h = jeuneHeures(j); return `<button class="item" data-jedit="${id}"><span class="t"><b>Arrêt ${quandJ(j.debut, d)}</b><span>${j.fin ? 'Reprise ' + quandJ(j.fin, d) : 'En cours · <span data-jphase="' + id + '" style="display:inline">' + phaseJeune(h).nom + '</span>'}${j.note ? ' · ' + esc(j.note) : ''}</span></span><span class="r num"${j.fin ? '' : ` data-jchrono="${id}"`}>${dureeTxt(h)}</span></button>`; }).join('')}
+    ${list.length ? '' : '<p class="muted small" style="margin:0;padding:0 16px">Aucun jeûne ce jour-là. Notez l\'arrêt de l\'alimentation, puis la reprise.</p>'}
+    <div class="meal-foot"><span></span>${enCours ? '<button class="btn small" data-act="jreprise">Noter la reprise</button>' : '<button class="btn small" data-act="jnouveau">Noter un jeûne</button>'}</div></div>`;
+}
+
 function cardJeune() {
   const j = jeuneEnCours();
   if (j) {
@@ -1679,6 +1701,7 @@ function openJeune() {
         if (!dtOk(deb)) return toast('Date de début invalide.');
         if (dtDate(deb) > new Date(Date.now() + 60000)) return toast('Le début ne peut pas être dans le futur.');
         if (jeuneEnCours()) return toast('Un jeûne est déjà en cours.');
+        if (jeuneChevauche(deb, null)) return toast('Ce début tombe pendant un jeûne déjà noté.');
         R().jeuneObjectif = obj;
         S.jeunes.push({ id: uid(), d: deb.slice(0, 10), debut: deb, fin: null, objectif: obj, note: $('#jnote', body).value.trim(), t: Date.now() });
         save(); rerender(); toast(`Jeûne démarré · objectif ${obj} h`);
@@ -1687,15 +1710,21 @@ function openJeune() {
   });
 }
 
-function openJeuneEdit(j) {
-  if (!j) return;
-  openSheet('Modifier le jeûne', body => {
-    const mx = dtLocal();
-    body.innerHTML = `<label class="field"><span>Début</span><input class="input" type="datetime-local" id="jed" value="${esc(j.debut)}" max="${mx}"></label>
-      <label class="field"><span>Fin (vide si en cours)</span><input class="input" type="datetime-local" id="jef" value="${esc(j.fin || '')}" max="${mx}"></label>
+function openJeuneEdit(j, o = {}) {
+  const nouveau = !j;
+  if (nouveau && jeuneEnCours()) return openJeuneEdit(jeuneEnCours(), { reprise: true });
+  if (!j) {
+    const mx0 = dtLocal(), soir = (o.d || iso()) + 'T20:00';
+    j = { debut: o.d && o.d < iso() ? soir : mx0, fin: null, objectif: R().jeuneObjectif || 16, note: '' };
+  }
+  const titre = nouveau ? 'Noter un jeûne' : o.reprise ? 'Noter la reprise' : 'Modifier le jeûne';
+  openSheet(titre, body => {
+    const mx = dtLocal(), finInit = o.reprise && !j.fin ? mx : (j.fin || '');
+    body.innerHTML = `<label class="field"><span>Arrêt de l'alimentation (début du jeûne)</span><input class="input" type="datetime-local" id="jed" value="${esc(j.debut)}" max="${mx}"></label>
+      <label class="field"><span>Reprise de l'alimentation (fin du jeûne, vide s'il est en cours)</span><input class="input" type="datetime-local" id="jef" value="${esc(finInit)}" max="${mx}"></label>
       <label class="field"><span>Objectif</span><select class="input" id="jeo"><option value="">Aucun</option>${JEUNE_OBJECTIFS.map(v => `<option value="${v}" ${v === +j.objectif ? 'selected' : ''}>${v} h</option>`).join('')}</select></label>
       <label class="field"><span>Note</span><textarea class="input" id="jen" rows="2">${esc(j.note || '')}</textarea></label>
-      <button class="btn primary block" id="jes">Enregistrer</button><button class="btn danger block" style="margin-top:10px" id="jex">Supprimer</button>`;
+      <button class="btn primary block" id="jes">Enregistrer</button>${nouveau ? '' : '<button class="btn danger block" style="margin-top:10px" id="jex">Supprimer</button>'}`;
     $('#jes', body).onclick = () => {
       const deb = $('#jed', body).value, fin = $('#jef', body).value || null, lim = new Date(Date.now() + 60000);
       if (!dtOk(deb)) return toast('Indiquez le début.');
@@ -1704,12 +1733,17 @@ function openJeuneEdit(j) {
       if (fin && dtDate(fin) > lim) return toast('La fin ne peut pas être dans le futur.');
       if (fin && dtDate(fin) <= dtDate(deb)) return toast('La fin doit suivre le début.');
       if (!fin && S.jeunes.some(x => x !== j && !x.fin && jValide(x))) return toast('Un autre jeûne est déjà en cours.');
+      if (jeuneChevauche(deb, fin, j)) return toast('Ces horaires recouvrent un autre jeûne déjà noté.');
       const now = Date.now(), etaitFini = !!j.fin;
       Object.assign(j, { debut: deb, d: deb.slice(0, 10), fin, objectif: +$('#jeo', body).value || null, note: $('#jen', body).value.trim(), t: now });
-      if (!fin && etaitFini) j.rouvert = now;
-      save(); closeSheet(); rerender(); toast('Jeûne mis à jour');
+      if (nouveau) { j.id = uid(); S.jeunes.push(j); }
+      else if (!fin && etaitFini) j.rouvert = now;
+      save(); closeSheet(); rerender();
+      const h = jeuneHeures(j);
+      if (fin && (nouveau || !etaitFini)) toast(h >= 48 ? `Jeûne de ${dureeTxt(h)} enregistré. Reprenez l'alimentation progressivement, en petites quantités, en gardant l'écart habituel avec Euthyral.` : `Jeûne de ${dureeTxt(h)} enregistré${+j.objectif > 0 && h >= j.objectif ? ' : objectif atteint' : ''}.`, h >= 48 ? 6000 : 2400);
+      else toast(nouveau ? `Jeûne démarré${+j.objectif > 0 ? ' · objectif ' + j.objectif + ' h' : ''}` : 'Jeûne mis à jour');
     };
-    $('#jex', body).onclick = () => { if (!confirm('Supprimer ce jeûne ?')) return; del('jeunes', x => x === j); save(); closeSheet(); rerender(); };
+    if (!nouveau) $('#jex', body).onclick = () => { if (!confirm('Supprimer ce jeûne ?')) return; del('jeunes', x => x === j); save(); closeSheet(); rerender(); };
   });
 }
 
