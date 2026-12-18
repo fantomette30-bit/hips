@@ -1,6 +1,7 @@
 /* Carnet Céto — relais de synchronisation (fonction Vercel).
  *
  *  GET  /api/sync?code=…&what=garmin&p=<poids>&k=<énergie active>   raccourci iPhone simplifié
+ *  GET  /api/sync?code=…&what=garmin&s=<séances du jour>               entraînements (voir lireSeances)
  *  POST /api/sync?code=…&what=garmin   corps texte envoyé par le raccourci iPhone (données Santé/Garmin)
  *  GET  /api/sync?code=…&what=garmin   l'application récupère ces données
  *  PUT  /api/sync?code=…&what=etat     l'application dépose son état complet (iPhone ↔ iPad)
@@ -47,8 +48,20 @@ async function writeDoc(what, doc) {
  *   J;2026-12-06;612 kcal                           énergie active totale du jour
  * Les dates acceptent AAAA-MM-JJ[ HH:MM] ou JJ/MM/AAAA[ HH:MM]. Les nombres acceptent la virgule. */
 const number = (s) => { const m = String(s ?? '').replace(/\s/g, '').replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
+const MOIS = ['jan', 'fev', 'mar', 'avr', 'mai', 'juin', 'juil', 'aou', 'sep', 'oct', 'nov', 'dec'];
+const sansAccent = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const heure = (s) => { const m = String(s).match(/(?:^|\D)(\d{1,2})[:h](\d{2})(?!\d)/); return m && +m[1] < 24 ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
+const jourDecale = (n) => { const t = new Date(Date.now() + n * 864e5); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(t); };
 function dateTime(s) {
   s = String(s || '').trim();
+  const sa = sansAccent(s);
+  if (/aujourd.?hui/.test(sa)) return { d: jourDecale(0), h: heure(s) };
+  if (/\bhier\b/.test(sa)) return { d: jourDecale(-1), h: heure(s) };
+  const fm = sa.match(/(\d{1,2})(?:er)?\s+([a-z]{3,9})\.?\s+(\d{4})/);
+  if (fm) {
+    const i = MOIS.findIndex((x) => fm[2].startsWith(x));
+    if (i >= 0) return { d: `${fm[3]}-${String(i + 1).padStart(2, '0')}-${fm[1].padStart(2, '0')}`, h: heure(s.slice(fm.index + fm[0].length)) };
+  }
   let m = s.match(/(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/);
   if (m) return { d: `${m[1]}-${m[2]}-${m[3]}`, h: m[4] ? `${m[4].padStart(2, '0')}:${m[5]}` : '' };
   m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[^\d]+(\d{1,2})[:h](\d{2}))?/);
@@ -60,8 +73,36 @@ function minutes(s) {
   const hms = s.match(/(\d+):(\d{2})(?::(\d{2}))?/);
   if (hms) return hms[3] ? +hms[1] * 60 + +hms[2] + +hms[3] / 60 : +hms[1] + +hms[2] / 60;
   const h = s.match(/(\d+(?:[.,]\d+)?)\s*h/i), mn = s.match(/(\d+(?:[.,]\d+)?)\s*min/i);
-  if (h || mn) return (h ? number(h[1]) * 60 : 0) + (mn ? number(mn[1]) : 0);
-  const n = number(s); return isNaN(n) ? null : n;
+  const sec = s.match(/(\d+(?:[.,]\d+)?)\s*(?:s\b|sec)/i);
+  if (h || mn) return (h ? number(h[1]) * 60 : 0) + (mn ? number(mn[1]) : 0) + (sec ? number(sec[1]) / 60 : 0);
+  if (sec) return number(sec[1]) / 60;
+  const n = number(s); return isNaN(n) ? null : n >= 600 ? n / 60 : n; // nombre nu ≥ 600 : des secondes
+}
+
+/* Séances envoyées par le raccourci simplifié (paramètre s) : une séance par ligne (ou séparées par « | »),
+ * champs séparés par « ; » dans n'importe quel ordre : type d'entraînement, date de début, durée, énergie.
+ *   Course;18 déc. 2026 à 07:50;45 min;380 kcal
+ * Le champ contenant « kcal »/« cal » donne l'énergie, celui qui se lit comme une date donne le jour et
+ * l'heure (sinon : jour par défaut), une durée (min, h, h:mm:ss, s) donne les minutes, le reste le nom. */
+export function lireSeances(text, jourParDefaut) {
+  const out = [];
+  for (const raw of String(text || '').split(/\r?\n|\|/)) {
+    const f = raw.split(/[;\t]/).map((x) => x.trim()).filter(Boolean);
+    if (!f.length) continue;
+    let dt = null, kcal = null, min = null, nom = '';
+    for (const x of f) {
+      if (kcal == null && /\d\s*k?cal/i.test(x)) { const k = number(x); if (!isNaN(k)) kcal = Math.round(k); continue; }
+      if (!dt) { const t = dateTime(x); if (t) { dt = t; continue; } }
+      if (min == null && /^\d+(?:[.,]\d+)?\s*(?:min|h|s|sec)\b|^\d{1,2}:\d{2}(?::\d{2})?$|\d\s*h\s*\d/i.test(x)) { const m = minutes(x); if (m != null) { min = Math.round(m); continue; } }
+      if (!nom && /[a-zà-ÿ]/i.test(x)) { nom = x.slice(0, 60); continue; }
+      if (min == null && /^\d+(?:[.,]\d+)?$/.test(x)) { const m = minutes(x); if (m != null) min = Math.round(m); }
+    }
+    if (kcal == null && min == null) continue;
+    if (kcal != null && !(kcal >= 0 && kcal < 10000)) kcal = null;
+    if (min != null && !(min >= 0 && min < 1440)) min = null;
+    out.push({ ...(dt || { d: jourParDefaut, h: '' }), nom: nom || 'Séance', min, kcal });
+  }
+  return out;
 }
 export function parseText(text) {
   const out = { poids: [], seances: [], jours: {} };
@@ -137,8 +178,9 @@ async function recevoir(add, url, recu) {
   await writeDoc('garmin', doc);
   const jr = Object.entries(add.jours).map(([, k]) => `${k} kcal d'activité`);
   const pr = add.poids.map((x) => `${fr(x.kg)} kg`);
-  let msg = (pr.length || jr.length) && !add.seances.length
-    ? `Carnet Céto a bien reçu : ${[...pr, ...jr].join(', ')}.`
+  const sr = add.seances.map((x) => `séance ${x.nom}${x.min != null ? ' ' + x.min + ' min' : ''}${x.kcal != null ? ' ' + x.kcal + ' kcal' : ' (sans calories, non comptée)'}`);
+  let msg = add.seances.length <= 4
+    ? `Carnet Céto a bien reçu : ${[...pr, ...jr, ...sr].join(', ')}.`
     : `Reçu : ${add.poids.length} pesée(s), ${add.seances.length} séance(s), ${Object.keys(add.jours).length} journée(s).`;
   const tend = tendance(doc.poids);
   if (tend) msg += `\n${tend}`;
@@ -153,15 +195,18 @@ async function handle(request) {
   const what = url.searchParams.get('what') === 'etat' ? 'etat' : 'garmin';
   if (!authorised(code)) return json({ ok: false, erreur: 'Code de synchro invalide' }, 401);
 
-  /* Raccourci simplifié : GET …&p=<poids du jour>&k=<énergie active du jour> (valeurs vides acceptées). */
-  const pQ = url.searchParams.get('p'), kQ = url.searchParams.get('k');
-  if (what === 'garmin' && request.method === 'GET' && (pQ !== null || kQ !== null)) {
+  /* Raccourci simplifié : GET …&p=<poids du jour>&k=<énergie active du jour>&s=<séances> (valeurs vides acceptées). */
+  const pQ = url.searchParams.get('p'), kQ = url.searchParams.get('k'), sQ = url.searchParams.get('s');
+  if (what === 'garmin' && request.method === 'GET' && (pQ !== null || kQ !== null || sQ !== null)) {
     const d = url.searchParams.get('d') || aujourdhui();
     const add = { poids: [], seances: [], jours: {} };
     let kg = number(pQ); if (/lb/i.test(pQ || '')) kg *= 0.45359237;
     if (kg > 20 && kg < 400) add.poids.push({ d, h: '', kg: Math.round(kg * 100) / 100 });
     const kcal = number(kQ); if (kcal >= 0 && kcal < 10000) add.jours[d] = Math.round(kcal);
-    if (!add.poids.length && !Object.keys(add.jours).length) return texte("Rien de nouveau dans Santé pour aujourd'hui (ni pesée ni activité).");
+    add.seances = lireSeances(sQ, d);
+    if (!add.poids.length && !Object.keys(add.jours).length && !add.seances.length) {
+      return texte(sQ !== null && pQ === null && kQ === null ? "Aucune séance dans Santé pour aujourd'hui." : "Rien de nouveau dans Santé pour aujourd'hui (ni pesée ni activité).");
+    }
     return recevoir(add, url, '');
   }
 
